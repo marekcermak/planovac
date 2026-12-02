@@ -62,12 +62,68 @@ begin
   end if;
 end $$;
 
--- Cizí uživatel náhled nedostane.
+-- Úkol 2: kalendář (iCal). Token pro člena; události čte jen Edge Function (service role).
+do $$
+declare v_hh uuid := current_setting('test.hh')::uuid; v_tok text; v_tok2 text; v_next uuid;
+begin
+  v_tok := public.display_ics_token(v_hh);
+  if v_tok !~ '^[0-9a-f]{64}$' or public.display_ics_token(v_hh) <> v_tok then raise exception 'FAIL: token = %', v_tok; end if;
+  v_tok2 := public.display_ics_token(v_hh, true);
+  if v_tok2 = v_tok then raise exception 'FAIL: nový token je stejný'; end if;
+  perform set_config('test.tok', v_tok2, true);
+
+  insert into public.tasks (household_id, title, visibility, due_date, in_calendar)
+    values (v_hh, 'Jít k Romanovi', 'shared', public.today_prague() + 2, true);
+  insert into public.tasks (household_id, title, visibility, due_date, due_time, in_calendar, recurrence)
+    values (v_hh, 'Plavání', 'shared', public.today_prague() + 1, '17:30', true, 'weekly');
+  insert into public.tasks (household_id, title, visibility, due_date, in_calendar)
+    values (v_hh, 'Soukromé', 'private', public.today_prague() + 1, true);
+  insert into public.tasks (household_id, title, visibility, due_date)
+    values (v_hh, 'Bez kalendáře', 'shared', public.today_prague() + 1);
+
+  begin
+    perform public.calendar_ics_events(v_tok2);
+    raise exception 'FAIL: uživatel čte události kalendáře';
+  exception when insufficient_privilege then null;
+  end;
+
+  -- Opakovaný úkol: další výskyt zdědí kalendář i čas.
+  v_next := public.set_task_done((select id from public.tasks where title = 'Plavání' and done_at is null), true);
+  if not exists (select 1 from public.tasks where id = v_next and in_calendar and due_time = '17:30'
+                   and due_date = public.today_prague() + 8) then
+    raise exception 'FAIL: další výskyt bez kalendáře';
+  end if;
+end $$;
+
+reset role;
+do $$
+declare v_titles text; v_start timestamptz;
+begin
+  select string_agg(title, ',' order by due_date) into v_titles from public.calendar_ics_events(current_setting('test.tok'));
+  if v_titles is distinct from 'Jít k Romanovi,Plavání' then raise exception 'FAIL: události = %', v_titles; end if;
+  select start_at into v_start from public.calendar_ics_events(current_setting('test.tok')) where title = 'Plavání';
+  if to_char(v_start at time zone 'Europe/Prague', 'HH24:MI') <> '17:30' then raise exception 'FAIL: čas = %', v_start; end if;
+  if exists (select 1 from public.calendar_ics_events(current_setting('test.tok')) where title = 'Jít k Romanovi' and start_at is not null) then
+    raise exception 'FAIL: celodenní má čas';
+  end if;
+  if exists (select 1 from public.calendar_ics_events('0000000000000000000000000000000000000000000000000000000000000000')) then
+    raise exception 'FAIL: cizí token vrací události';
+  end if;
+end $$;
+set local role authenticated;
+
+-- Cizí uživatel náhled ani token nedostane.
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000007c0","role":"authenticated"}', true);
 do $$
 begin
   perform public.display_preview(current_setting('test.hh')::uuid);
   raise exception 'FAIL: cizí vidí náhled';
+exception when sqlstate '42501' then null;
+end $$;
+do $$
+begin
+  perform public.display_ics_token(current_setting('test.hh')::uuid);
+  raise exception 'FAIL: cizí vidí token kalendáře';
 exception when sqlstate '42501' then null;
 end $$;
 

@@ -1,10 +1,10 @@
-import { ArrowDown, ArrowUp, Briefcase, CalendarDays, Check, House, Monitor, Repeat, Star, User, Users } from 'lucide-react'
+import { ArrowDown, ArrowUp, Briefcase, CalendarCheck, CalendarDays, Check, House, Monitor, Repeat, Star, User, Users } from 'lucide-react'
 import { useToast } from '../components/Toast'
 import { Avatar } from '../components/ui'
 import { useDisplay } from '../display/DisplayProvider'
 import { useHousehold } from '../household/HouseholdProvider'
 import { daysLeft, todayIso } from '../stock/expiry'
-import { displayPatch, dueLabel, movePatch, onDisplayToday, taskBucket, type Horizon } from './dates'
+import { displayPatch, dueLabel, movePatch, onDisplayToday, taskBucket, timeLabel, type Horizon } from './dates'
 import { useTasks, type Task } from './TasksProvider'
 
 /** Kam úkol posunout jedním ťuknutím: Dnes ↔ Týden, Dlouhodobé → Týden. */
@@ -133,8 +133,12 @@ export function TaskRow({
                 <span className={`inline-flex items-center gap-1 ${DUE_TONE(task.due_date)}`}>
                   <CalendarDays className="size-3.5" />
                   {dueLabel(task.due_date)}
+                  {task.due_time && ` ${timeLabel(task.due_time)}`}
                 </span>
               )
+            )}
+            {task.in_calendar && !done && (
+              <CalendarCheck className="size-3.5 text-sky-600 dark:text-sky-400" aria-label="V kalendáři na displeji" />
             )}
             {task.recurrence && <Repeat className="size-3.5" aria-label="Opakuje se" />}
             {task.notes && <span className="truncate">{task.notes.split('\n')[0]}</span>}

@@ -1,10 +1,11 @@
-import { Briefcase, CalendarDays, Check, ChevronDown, House, ListFilter, Monitor, Plus, User, Users, X } from 'lucide-react'
+import { Briefcase, CalendarCheck, CalendarDays, Check, ChevronDown, Clock, House, ListFilter, Monitor, Plus, User, Users, X } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { Button, ErrorText } from '../../components/ui'
 import { useDisplay } from '../../display/DisplayProvider'
 import { todayIso } from '../../stock/expiry'
 import {
+  CALENDAR_HINT,
   displayDay,
   displayPatch,
   dueLabel,
@@ -71,9 +72,9 @@ function writePref(key: string, value: string) {
 /** Dnes a Týden: podle termínu, pak priority. Dlouhodobé: podle priority a stáří. */
 const SORT: Record<Horizon, (a: Task, b: Task) => number> = {
   today: (a, b) =>
-    (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999') || b.priority - a.priority || a.created_at.localeCompare(b.created_at),
+    (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999') || (a.due_time ?? '99').localeCompare(b.due_time ?? '99') || b.priority - a.priority || a.created_at.localeCompare(b.created_at),
   week: (a, b) =>
-    (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999') || b.priority - a.priority || a.created_at.localeCompare(b.created_at),
+    (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999') || (a.due_time ?? '99').localeCompare(b.due_time ?? '99') || b.priority - a.priority || a.created_at.localeCompare(b.created_at),
   long: (a, b) => b.priority - a.priority || a.created_at.localeCompare(b.created_at),
 }
 
@@ -94,6 +95,9 @@ export function TasksPage() {
   // Termín vybraný v kalendáři má přednost před termínem z textu; po přidání se vymaže.
   const [pickedDue, setPickedDue] = useState('')
   const [toDisplay, setToDisplay] = useState(false)
+  // Do kalendáře na displeji (jen tento úkol): vyžaduje termín, úkol bude společný; čas volitelný.
+  const [toCalendar, setToCalendar] = useState(false)
+  const [pickedTime, setPickedTime] = useState('')
   const display = useDisplay()
   const [busy, setBusy] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
@@ -132,21 +136,26 @@ export function TasksPage() {
   async function submit(e: FormEvent) {
     e.preventDefault()
     if (!parsed.title.trim()) return
+    if (toCalendar && !due) return setFormError('Do kalendáře vyber termín (nebo ho dopiš: „ve čtvrtek“).')
     setBusy(true)
     setFormError(null)
     try {
       await add({
         title: parsed.title.trim(),
         due_date: due,
+        due_time: due && pickedTime ? pickedTime : null,
         priority: parsed.important ? 2 : 1,
-        visibility: isShared ? 'shared' : 'private',
+        visibility: isShared || toCalendar ? 'shared' : 'private',
         horizon: newHorizon,
         is_work: isWork,
+        in_calendar: toCalendar && !!due,
         ...(toDisplay ? { display_at: new Date().toISOString() } : {}),
       })
       setText('')
       setPickedDue('')
+      setPickedTime('')
       setToDisplay(false)
+      setToCalendar(false)
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Nepodařilo se přidat.')
     } finally {
@@ -259,6 +268,37 @@ export function TasksPage() {
               <X className="size-4" />
             </button>
           )}
+          {due && (
+            <label
+              className={`relative inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium ring-1 ${
+                pickedTime
+                  ? 'bg-violet-50 text-violet-800 ring-violet-300 dark:bg-violet-950/50 dark:text-violet-200 dark:ring-violet-700'
+                  : 'text-neutral-600 ring-neutral-300 dark:text-neutral-300 dark:ring-neutral-700'
+              }`}
+              title="Čas (volitelně)"
+            >
+              <Clock className="size-4" />
+              {pickedTime || 'Čas'}
+              <input
+                type="time"
+                aria-label="Čas úkolu"
+                value={pickedTime}
+                onChange={(e) => setPickedTime(e.target.value)}
+                className="absolute inset-0 cursor-pointer opacity-0"
+              />
+            </label>
+          )}
+          {display.enabled && (
+            <Pill
+              active={toCalendar}
+              onClick={() => setToCalendar((v) => !v)}
+              icon={<CalendarCheck className="size-4" />}
+              activeClass="bg-sky-50 text-sky-800 ring-sky-300 dark:bg-sky-950/50 dark:text-sky-200 dark:ring-sky-700"
+              title={`Do kalendáře na displeji (úkol bude společný). ${CALENDAR_HINT}`}
+            >
+              Kalendář
+            </Pill>
+          )}
           {display.enabled && (
             <Pill
               active={toDisplay}
@@ -271,13 +311,19 @@ export function TasksPage() {
             </Pill>
           )}
           <Pill
-            active={isShared}
-            onClick={toggleShared}
-            icon={isShared ? <Users className="size-4" /> : <User className="size-4" />}
+            active={isShared || toCalendar}
+            onClick={() => {
+              // Úkol v kalendáři musí být společný – „Jen já“ kalendář vypne.
+              if (toCalendar) {
+                setToCalendar(false)
+                if (isShared) toggleShared()
+              } else toggleShared()
+            }}
+            icon={isShared || toCalendar ? <Users className="size-4" /> : <User className="size-4" />}
             activeClass="bg-brand-50 text-brand-800 ring-brand-300 dark:bg-brand-800/30 dark:text-brand-100 dark:ring-brand-700"
-            title={isShared ? 'Společný – vidíte oba' : 'Jen pro mě – ťukni pro společný'}
+            title={isShared || toCalendar ? 'Společný – vidíte oba' : 'Jen pro mě – ťukni pro společný'}
           >
-            {isShared ? 'Společný' : 'Jen já'}
+            {isShared || toCalendar ? 'Společný' : 'Jen já'}
           </Pill>
           <Pill
             active={isWork}

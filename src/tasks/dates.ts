@@ -154,3 +154,11 @@ export function onDisplayToday(t: { display_at: string | null; done_at: string |
 export function displayPatch(on: boolean) {
   return on ? { display_at: new Date().toISOString(), horizon: 'today' as const } : { display_at: null }
 }
+
+/** „15:00“ z hodnoty sloupce time („15:00:00“); null = bez času. */
+export function timeLabel(t: string | null): string {
+  return t ? t.slice(0, 5) : ''
+}
+
+/** Kdy se změna v kalendáři ukáže na displeji (Živý obraz načítá kalendář nejvýš 1× za hodinu). */
+export const CALENDAR_HINT = 'Na displeji v kalendáři do ~1 h. Jen společné úkoly s termínem.'

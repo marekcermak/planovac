@@ -423,3 +423,6 @@ enabled = true
 
 [functions.display-feeds]
 verify_jwt = false
+
+[functions.calendar-ics]
+verify_jwt = false

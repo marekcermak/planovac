@@ -225,6 +225,7 @@ export type Database = {
         Row: {
           dirty_at: string | null
           household_id: string
+          ics_token: string | null
           import_key: string | null
           last_push_at: string | null
           last_request_id: number | null
@@ -234,6 +235,7 @@ export type Database = {
         Insert: {
           dirty_at?: string | null
           household_id: string
+          ics_token?: string | null
           import_key?: string | null
           last_push_at?: string | null
           last_request_id?: number | null
@@ -242,6 +244,7 @@ export type Database = {
         Update: {
           dirty_at?: string | null
           household_id?: string
+          ics_token?: string | null
           import_key?: string | null
           last_push_at?: string | null
           last_request_id?: number | null
@@ -1365,9 +1368,11 @@ export type Database = {
           done_at: string | null
           done_by: string | null
           due_date: string | null
+          due_time: string | null
           horizon: string
           household_id: string
           id: string
+          in_calendar: boolean
           is_work: boolean
           notes: string | null
           owner_id: string
@@ -1387,9 +1392,11 @@ export type Database = {
           done_at?: string | null
           done_by?: string | null
           due_date?: string | null
+          due_time?: string | null
           horizon?: string
           household_id: string
           id?: string
+          in_calendar?: boolean
           is_work?: boolean
           notes?: string | null
           owner_id?: string
@@ -1408,9 +1415,11 @@ export type Database = {
           done_at?: string | null
           done_by?: string | null
           due_date?: string | null
+          due_time?: string | null
           horizon?: string
           household_id?: string
           id?: string
+          in_calendar?: boolean
           is_work?: boolean
           notes?: string | null
           owner_id?: string
@@ -1551,6 +1560,17 @@ export type Database = {
         Args: { p_expires_on?: string; p_item_id: string; p_quantity?: number }
         Returns: undefined
       }
+      calendar_ics_events: {
+        Args: { p_token: string }
+        Returns: {
+          due_date: string
+          id: string
+          notes: string
+          start_at: string
+          title: string
+          updated_at: string
+        }[]
+      }
       can_read_chapter: { Args: { p_chapter_id: string }; Returns: boolean }
       cook_recipe: {
         Args: { p_recipe_id: string; p_servings?: number; p_takes?: Json }
@@ -1580,6 +1600,10 @@ export type Database = {
       display_field_on: {
         Args: { p_default: boolean; p_fields: Json; p_name: string }
         Returns: boolean
+      }
+      display_ics_token: {
+        Args: { p_household_id: string; p_reset?: boolean }
+        Returns: string
       }
       display_preview: { Args: { p_household_id: string }; Returns: Json }
       display_slug: { Args: { p_name: string }; Returns: string }

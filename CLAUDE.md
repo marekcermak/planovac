@@ -88,6 +88,11 @@ Domácí PWA pro správu potravin (lednice, mrazák, spíž), kuchařku, plánov
   nevejde, použije „tram 7, 15 · bus 175 · trolejbus 59“. Cron `display-feeds` každou hodinu, čas hlídá
   `display_feeds_cron()` v pražském čase (5:00 flotila). Ruční spuštění: Nastavení → Živý obraz → Z webu.
   Typy: `npm run db:types` s novým CLI funguje.
+  2026-12-02 bod 2 nasazen, čeká na test na displeji: varianta B – vlastní iCal feed, Edge Function `calendar-ics`
+  (bez JWT, GET `?t=<token>`, token v `display_config.ics_token`, RPC `display_ics_token`, reset jen správce).
+  Úkoly `tasks.in_calendar` + volitelný `tasks.due_time` (bez času celodenní, s časem 1 h); ve feedu jen SPOLEČNÉ
+  nesplněné, od včera na 120 dní (SQL `calendar_ics_events`, jen service role). „Kalendář“ v kartě nového úkolu
+  udělá úkol společným. Adresa: Nastavení → Živý obraz → Kalendář na displeji. Další: bod 3 akce Dejvice.
 - Edge Functions: `npx supabase functions deploy <name> --use-api --yes` (bez Dockeru).
 - SPEC rozšířen o Deník (fáze 5) a ruční odesílání na displej `display_pins` (fáze 6), `handwriting_notes` (fáze 7).
 - PWA: HTML se načítá NetworkFirst (jinak Safari po odkazu z e-mailu spustilo starou verzi).

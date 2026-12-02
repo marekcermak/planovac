@@ -1,4 +1,4 @@
-import { Monitor, Trash2 } from 'lucide-react'
+import { CalendarCheck, Monitor, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Sheet } from '../components/Sheet'
 import { Button, Chip, ErrorText, Field, SelectField } from '../components/ui'
@@ -6,7 +6,7 @@ import { useHousehold } from '../household/HouseholdProvider'
 import { addDays, todayIso } from '../stock/expiry'
 import { useDisplay } from '../display/DisplayProvider'
 import { PinButton } from '../display/PinButton'
-import { displayPatch, HORIZON_LABEL, HORIZONS, onDisplayToday, RECURRENCE_LABEL, taskBucket, type Horizon } from './dates'
+import { CALENDAR_HINT, displayPatch, HORIZON_LABEL, timeLabel, HORIZONS, onDisplayToday, RECURRENCE_LABEL, taskBucket, type Horizon } from './dates'
 import { useTasks, type Task } from './TasksProvider'
 
 /** Detail úkolu – úpravy všech polí. Úkol se bere živě ze stavu (realtime). */
@@ -39,6 +39,8 @@ function TaskForm({ task, onDone }: { task: Task; onDone: () => void }) {
   const [assignee, setAssignee] = useState(task.assignee_id ?? '')
   const [recurrence, setRecurrence] = useState(task.recurrence ?? '')
   const [isWork, setIsWork] = useState(task.is_work)
+  const [time, setTime] = useState(timeLabel(task.due_time))
+  const [inCalendar, setInCalendar] = useState(task.in_calendar)
   const [horizon, setHorizon] = useState<Horizon>(() => taskBucket(task))
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -69,6 +71,9 @@ function TaskForm({ task, onDone }: { task: Task; onDone: () => void }) {
             title: title.trim(),
             notes: notes.trim() || null,
             due_date: due || null,
+            due_time: due && time ? time : null,
+            // Do kalendáře jen společný úkol s termínem.
+            in_calendar: inCalendar && !!due && visibility === 'shared',
             priority,
             visibility,
             assignee_id: visibility === 'private' ? null : assignee || null,
@@ -146,7 +151,43 @@ function TaskForm({ task, onDone }: { task: Task; onDone: () => void }) {
             }}
             className="min-h-10 rounded-xl border border-neutral-300 bg-white px-2 dark:border-neutral-700 dark:bg-neutral-900"
           />
+          {due && (
+            <input
+              type="time"
+              aria-label="Čas (volitelně)"
+              value={time}
+              onChange={(e) => setTime(e.target.value)}
+              className="min-h-10 rounded-xl border border-neutral-300 bg-white px-2 dark:border-neutral-700 dark:bg-neutral-900"
+            />
+          )}
+          {due && time && (
+            <button type="button" onClick={() => setTime('')} className="text-sm text-neutral-500 underline">
+              bez času
+            </button>
+          )}
         </div>
+      </div>
+
+      <div>
+        <label className="flex min-h-11 items-center gap-3">
+          <input
+            type="checkbox"
+            className="size-5 accent-brand-700"
+            checked={inCalendar}
+            disabled={!due}
+            onChange={(e) => {
+              setInCalendar(e.target.checked)
+              // Kalendář na displeji vidí celá domácnost → úkol musí být společný.
+              if (e.target.checked) setVisibility('shared')
+            }}
+          />
+          <span className="flex items-center gap-1.5 font-medium">
+            <CalendarCheck className="size-4 text-sky-600" /> Do kalendáře na displeji
+          </span>
+        </label>
+        <p className="text-sm text-neutral-500">
+          {!due ? 'Nejdřív vyber termín.' : `${time ? `Od ${time} na hodinu` : 'Celodenní'}. ${CALENDAR_HINT}`}
+        </p>
       </div>
 
       <div>
@@ -190,7 +231,13 @@ function TaskForm({ task, onDone }: { task: Task; onDone: () => void }) {
         <div>
           <span className="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-300">Kdo ho vidí</span>
           <div className="flex gap-2">
-            <Chip active={visibility === 'private'} onClick={() => setVisibility('private')}>
+            <Chip
+              active={visibility === 'private'}
+              onClick={() => {
+                setVisibility('private')
+                setInCalendar(false)
+              }}
+            >
               Jen já
             </Chip>
             <Chip active={visibility === 'shared'} onClick={() => setVisibility('shared')}>

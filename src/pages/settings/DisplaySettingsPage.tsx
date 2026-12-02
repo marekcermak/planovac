@@ -4,6 +4,7 @@ import { useToast } from '../../components/Toast'
 import { Button, Card, ErrorText, PageHeader } from '../../components/ui'
 import { useDisplay } from '../../display/DisplayProvider'
 import { FeedsCard } from '../../display/FeedsCard'
+import { IcsCard } from '../../display/IcsCard'
 import { useHousehold } from '../../household/HouseholdProvider'
 import { errorMessage, supabase } from '../../lib/supabase'
 import { useStock } from '../../stock/StockProvider'
@@ -170,6 +171,8 @@ export function DisplaySettingsPage() {
           Soukromé úkoly, návyky a nálady nikdy.
         </p>
       </Card>
+
+      <IcsCard />
 
       <FeedsCard onChange={() => void load()} />
 
