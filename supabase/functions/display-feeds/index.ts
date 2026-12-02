@@ -1,10 +1,12 @@
 // Edge Function display-feeds: hodnoty pro ePaper ze stažených stránek (docs/SPEC-epaper.md).
 //   job "flotila" → vanocni_flotila (https://www.dpp.cz/vanoce), cron denně 5:00 + tlačítko v Nastavení.
+//   job "akce"    → akce_dejvice (kalendář akcí praha6.cz), cron v neděli 19:00 + tlačítko v Nastavení.
 // Nasazená bez JWT (volá ji pg_cron); proto sama hlídá, aby stránku nestahovala častěji než po 10 min.
 // Při chybě nepřepisuje poslední platnou hodnotu – zapíše jen chybu (a do logu funkce).
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { CORS, json } from '../_shared/http.ts'
 import { formatFlotila, inSeason, parseFlotila, pragueToday, todayLines } from '../_shared/flotila.ts'
+import { formatAkce, inWeek, nextWeek, parseListing, parsePlace, pick, score, SOURCE as AKCE_SOURCE } from '../_shared/akce.ts'
 
 const UA = 'Mozilla/5.0 (compatible; Planovac/0.1 domaci displej; +https://planovac-topaz.vercel.app)'
 const MIN_INTERVAL_MS = 10 * 60_000
@@ -17,6 +19,46 @@ type FeedResult = { value: string; detail: unknown }
 
 const JOBS: Record<string, { key: string; run: () => Promise<FeedResult> }> = {
   flotila: { key: 'vanocni_flotila', run: runFlotila },
+  akce: { key: 'akce_dejvice', run: runAkce },
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+async function getHtml(url: string): Promise<string> {
+  const res = await fetch(url, { headers: { 'User-Agent': UA, 'Accept-Language': 'cs' }, signal: AbortSignal.timeout(20_000) })
+  if (!res.ok) throw new Error(`${new URL(url).hostname} odpověděl ${res.status}`)
+  return await res.text()
+}
+
+/** Akce na příští týden z praha6.cz: přehled → kandidáti → místo ze stránek akcí (nejvýš 15, s pauzou) → výběr. */
+async function runAkce(): Promise<FeedResult> {
+  const week = nextWeek(pragueToday())
+  const all = parseListing(await getHtml(AKCE_SOURCE))
+  const candidates = inWeek(all, week)
+    .map((a) => score(a, week))
+    .filter((a) => a.score >= -2)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 15)
+  for (const a of candidates) {
+    try {
+      a.place = parsePlace(await getHtml(a.url))
+    } catch {
+      /* bez místa – boduje se jen podle textu */
+    }
+    await sleep(400)
+  }
+  const scored = candidates.map((a) => score(a, week))
+  const picked = pick(scored)
+  return {
+    value: formatAkce(picked),
+    detail: {
+      week,
+      found: all.length,
+      candidates: scored
+        .sort((a, b) => b.score - a.score)
+        .map((a) => ({ day: a.day, title: a.title, place: a.place ?? null, score: a.score, why: a.why, picked: picked.includes(a) })),
+    },
+  }
 }
 
 async function runFlotila(): Promise<FeedResult> {

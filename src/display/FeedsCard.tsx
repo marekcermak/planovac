@@ -10,6 +10,7 @@ type Feed = Tables<'display_feeds'>
 /** Hodnoty ze stažených stránek (docs/SPEC-epaper.md) – kdy se načítají a ruční spuštění. */
 const JOBS: { job: string; key: string; label: string; when: string }[] = [
   { job: 'flotila', key: 'vanocni_flotila', label: 'Vánoční flotila DPP', when: 'denně v 5:00 (jen koncem listopadu až 6. 1.)' },
+  { job: 'akce', key: 'akce_dejvice', label: 'Akce v Dejvicích', when: 'v neděli v 19:00 na příští týden (praha6.cz)' },
 ]
 
 const timeFmt = new Intl.DateTimeFormat('cs-CZ', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'numeric', timeZone: 'Europe/Prague' })
@@ -67,6 +68,7 @@ export function FeedsCard({ onChange }: { onChange?: () => void }) {
               <p className="mt-1 text-xs text-neutral-500">
                 {f?.ok_at ? `Naposledy načteno ${timeFmt.format(new Date(f.ok_at))}` : 'Zatím nenačteno'}
               </p>
+              {j.key === 'akce_dejvice' && <AkceDetail detail={f?.detail} />}
               {f?.error && (
                 <p className="mt-1 flex items-start gap-1.5 text-xs text-orange-700 dark:text-orange-400">
                   <CircleAlert className="size-3.5 shrink-0" />
@@ -81,5 +83,31 @@ export function FeedsCard({ onChange }: { onChange?: () => void }) {
       {error && <p className="mt-3 text-sm text-red-700 dark:text-red-400">{error}</p>}
       <p className="mt-3 text-xs text-neutral-500">Stejnou stránku načte nejvýš jednou za 10 minut.</p>
     </Card>
+  )
+}
+
+type AkceCandidate = { day: string; title: string; place: string | null; score: number; why: string[]; picked: boolean }
+
+/** Akce v Dejvicích: které kandidáty našel a proč vybral právě tyhle (body). */
+function AkceDetail({ detail }: { detail: unknown }) {
+  const d = detail as { week?: { from: string; to: string }; candidates?: AkceCandidate[] } | null
+  if (!d?.candidates?.length) return null
+  return (
+    <details className="mt-1 text-xs text-neutral-600 dark:text-neutral-400">
+      <summary className="cursor-pointer select-none">
+        Proč tyhle ({d.candidates.length} kandidátů{d.week ? `, ${d.week.from} – ${d.week.to}` : ''})
+      </summary>
+      <ul className="mt-1 space-y-1">
+        {d.candidates.map((c, i) => (
+          <li key={i} className={c.picked ? 'font-medium text-neutral-900 dark:text-white' : ''}>
+            {c.picked ? '✓ ' : ''}
+            {Number(c.day.slice(8))}. {Number(c.day.slice(5, 7))}. {c.title} <span className="tabular-nums">({c.score})</span>
+            <span className="block pl-3 text-neutral-500">
+              {[c.place, c.why.join(', ')].filter(Boolean).join(' · ')}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </details>
   )
 }
