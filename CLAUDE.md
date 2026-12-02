@@ -82,6 +82,12 @@ Domácí PWA pro správu potravin (lednice, mrazák, spíž), kuchařku, plánov
   v detailu i v kartě nového úkolu), hodnota `todo_dnes` (`_display_todo`, max 8 řádků po 32 znacích, `\n` – ověřit
   na displeji), o půlnoci se vyprázdní sama, nesplněné z minulých dnů jen nabídne. Společné hodnoty se posílají
   po dávkách max. 10. Karta nového úkolu má výběr termínu. Do kalendáře (iCal) jen úkoly s volbou „do kalendáře“.
+  2026-12-02 bod 4 nasazen: tabulka `display_feeds` (globální, zapisuje jen Edge Function `display-feeds`, bez JWT,
+  max 1 stažení / 10 min; chyba nepřepíše hodnotu), parser `functions/_shared/flotila.ts` (dpp.cz/vanoce: h3 vozidlo
+  + li „Středa 2. prosince 2026 – 15/1“ / „Pracovní dny – 23/2“). Text max 95 znaků: když se tvar „T3 → 7 · …“
+  nevejde, použije „tram 7, 15 · bus 175 · trolejbus 59“. Cron `display-feeds` každou hodinu, čas hlídá
+  `display_feeds_cron()` v pražském čase (5:00 flotila). Ruční spuštění: Nastavení → Živý obraz → Z webu.
+  Typy: `npm run db:types` s novým CLI funguje.
 - Edge Functions: `npx supabase functions deploy <name> --use-api --yes` (bez Dockeru).
 - SPEC rozšířen o Deník (fáze 5) a ruční odesílání na displej `display_pins` (fáze 6), `handwriting_notes` (fáze 7).
 - PWA: HTML se načítá NetworkFirst (jinak Safari po odkazu z e-mailu spustilo starou verzi).

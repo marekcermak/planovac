@@ -26,6 +26,7 @@ export type Database = {
           output_tokens: number
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           at?: string
           est_cost_czk?: number
@@ -69,6 +70,7 @@ export type Database = {
           opened_shelf_life_days: number | null
           sort: number
         }
+        ComputedFields: never
         Insert: {
           default_shelf_life_days?: number | null
           default_zone_type?: string
@@ -108,6 +110,7 @@ export type Database = {
           recipe_id: string
           servings: number | null
         }
+        ComputedFields: never
         Insert: {
           by_user?: string | null
           cooked_at?: string
@@ -146,6 +149,7 @@ export type Database = {
           packed_at: string | null
           text: string
         }
+        ComputedFields: never
         Insert: {
           added_by?: string | null
           created_at?: string
@@ -188,6 +192,7 @@ export type Database = {
           owner_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           date?: string
           household_id: string
@@ -225,6 +230,7 @@ export type Database = {
           last_request_id: number | null
           last_request_ids: number[]
         }
+        ComputedFields: never
         Insert: {
           dirty_at?: string | null
           household_id: string
@@ -251,6 +257,34 @@ export type Database = {
           },
         ]
       }
+      display_feeds: {
+        Row: {
+          detail: Json | null
+          error: string | null
+          key: string
+          ok_at: string | null
+          tried_at: string | null
+          value: string
+        }
+        ComputedFields: never
+        Insert: {
+          detail?: Json | null
+          error?: string | null
+          key: string
+          ok_at?: string | null
+          tried_at?: string | null
+          value?: string
+        }
+        Update: {
+          detail?: Json | null
+          error?: string | null
+          key?: string
+          ok_at?: string | null
+          tried_at?: string | null
+          value?: string
+        }
+        Relationships: []
+      }
       display_pins: {
         Row: {
           created_at: string
@@ -265,6 +299,7 @@ export type Database = {
           until_date: string | null
           until_kind: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_on?: string
@@ -311,6 +346,7 @@ export type Database = {
           note: string | null
           owner_id: string
         }
+        ComputedFields: never
         Insert: {
           activity_type?: string | null
           created_at?: string
@@ -356,6 +392,7 @@ export type Database = {
           show_on_display: boolean
           sort: number
         }
+        ComputedFields: never
         Insert: {
           activity_types?: string[]
           archived?: boolean
@@ -410,6 +447,7 @@ export type Database = {
           revoked_at: string | null
           token: string
         }
+        ComputedFields: never
         Insert: {
           accepted_at?: string | null
           accepted_by?: string | null
@@ -451,6 +489,7 @@ export type Database = {
           role: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           color?: string
           display_name: string
@@ -484,6 +523,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -505,6 +545,7 @@ export type Database = {
           id: string
           ingredient_id: string
         }
+        ComputedFields: never
         Insert: {
           alias: string
           household_id: string
@@ -535,6 +576,7 @@ export type Database = {
           is_staple: boolean
           name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           household_id: string
@@ -571,6 +613,7 @@ export type Database = {
           sort: number
           visibility: string
         }
+        ComputedFields: never
         Insert: {
           archived?: boolean
           created_at?: string
@@ -620,6 +663,7 @@ export type Database = {
           title: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           body?: string
           chapter_id: string
@@ -680,6 +724,7 @@ export type Database = {
           row_span: number
           zone_id: string
         }
+        ComputedFields: never
         Insert: {
           col: number
           col_span?: number
@@ -720,6 +765,7 @@ export type Database = {
           text: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_by?: string | null
           date: string
@@ -758,19 +804,20 @@ export type Database = {
       off_cache: {
         Row: {
           barcode: string
-          data: Json
+          data: NonNullable<Json>
           fetched_at: string
           found: boolean
         }
+        ComputedFields: never
         Insert: {
           barcode: string
-          data?: Json
+          data?: NonNullable<Json>
           fetched_at?: string
           found: boolean
         }
         Update: {
           barcode?: string
-          data?: Json
+          data?: NonNullable<Json>
           fetched_at?: string
           found?: boolean
         }
@@ -796,6 +843,7 @@ export type Database = {
           shelf_life_days: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           archived?: boolean
           barcode?: string | null
@@ -873,6 +921,7 @@ export type Database = {
           name: string
           sort: number
         }
+        ComputedFields: never
         Insert: {
           household_id: string
           icon?: string
@@ -903,6 +952,7 @@ export type Database = {
           household_id: string
           recipe_id: string
         }
+        ComputedFields: never
         Insert: {
           category_id: string
           household_id: string
@@ -943,6 +993,7 @@ export type Database = {
           sort: number
           unit: string | null
         }
+        ComputedFields: never
         Insert: {
           household_id: string
           id?: string
@@ -1003,6 +1054,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -1056,7 +1108,7 @@ export type Database = {
           ai_monthly_limit_czk: number
           ai_price_input_per_mtok: number | null
           ai_price_output_per_mtok: number | null
-          display_fields: Json
+          display_fields: NonNullable<Json>
           expiry_warn_days: number
           household_id: string
           notify_time: string
@@ -1064,13 +1116,14 @@ export type Database = {
           updated_at: string
           zivyobraz_enabled: boolean
         }
+        ComputedFields: never
         Insert: {
           ai_enabled?: boolean
           ai_model?: string
           ai_monthly_limit_czk?: number
           ai_price_input_per_mtok?: number | null
           ai_price_output_per_mtok?: number | null
-          display_fields?: Json
+          display_fields?: NonNullable<Json>
           expiry_warn_days?: number
           household_id: string
           notify_time?: string
@@ -1084,7 +1137,7 @@ export type Database = {
           ai_monthly_limit_czk?: number
           ai_price_input_per_mtok?: number | null
           ai_price_output_per_mtok?: number | null
-          display_fields?: Json
+          display_fields?: NonNullable<Json>
           expiry_warn_days?: number
           household_id?: string
           notify_time?: string
@@ -1120,6 +1173,7 @@ export type Database = {
           text: string
           unit: string | null
         }
+        ComputedFields: never
         Insert: {
           added_by?: string | null
           checked?: boolean
@@ -1191,6 +1245,7 @@ export type Database = {
           to_location_id: string | null
           type: string
         }
+        ComputedFields: never
         Insert: {
           at?: string
           by_user?: string | null
@@ -1243,6 +1298,7 @@ export type Database = {
           unit: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           added_by?: string | null
           created_at?: string
@@ -1323,6 +1379,7 @@ export type Database = {
           updated_at: string
           visibility: string
         }
+        ComputedFields: never
         Insert: {
           assignee_id?: string | null
           created_at?: string
@@ -1400,6 +1457,7 @@ export type Database = {
           sort: number
           type: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           grid_cols?: number
@@ -1439,8 +1497,11 @@ export type Database = {
         Args: { p_items: string[]; p_max?: number }
         Returns: string
       }
+      _display_todo: { Args: { p_household_id: string }; Returns: string }
       _display_values: { Args: { p_household_id: string }; Returns: Json }
+      _display_values_base: { Args: { p_household_id: string }; Returns: Json }
       _push_display: { Args: { p_household_id: string }; Returns: boolean }
+      _run_display_feed: { Args: { p_job: string }; Returns: number }
       _stock_item_for_update: {
         Args: { p_item_id: string }
         Returns: {
@@ -1501,7 +1562,7 @@ export type Database = {
       }
       create_invite: { Args: { p_household_id: string }; Returns: string }
       current_household_summary: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           household_name: string
           journal_entries: number
@@ -1511,7 +1572,11 @@ export type Database = {
           tasks: number
         }[]
       }
-      display_cron: { Args: never; Returns: undefined }
+      display_cron: { Args: Record<PropertyKey, never>; Returns: undefined }
+      display_feeds_cron: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       display_field_on: {
         Args: { p_default: boolean; p_fields: Json; p_name: string }
         Returns: boolean
@@ -1519,7 +1584,10 @@ export type Database = {
       display_preview: { Args: { p_household_id: string }; Returns: Json }
       display_slug: { Args: { p_name: string }; Returns: string }
       display_status: { Args: { p_household_id: string }; Returns: Json }
-      ensure_journal_defaults: { Args: never; Returns: undefined }
+      ensure_journal_defaults: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       get_invite: {
         Args: { p_token: string }
         Returns: {
@@ -1575,7 +1643,7 @@ export type Database = {
         }
         Returns: undefined
       }
-      today_prague: { Args: never; Returns: string }
+      today_prague: { Args: Record<PropertyKey, never>; Returns: string }
     }
     Enums: {
       [_ in never]: never

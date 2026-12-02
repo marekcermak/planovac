@@ -47,6 +47,21 @@ begin
   end if;
 end $$;
 
+-- Feedy z webu (vanocni_flotila…): uživatel je jen čte, zapisuje Edge Function; jdou do hodnot displeje.
+do $$
+begin
+  begin
+    insert into public.display_feeds (key, value) values ('podvrh', 'x');
+    raise exception 'FAIL: uživatel zapsal feed';
+  exception when insufficient_privilege then null;
+  end;
+  if exists (select 1 from public.display_feeds where key = 'vanocni_flotila')
+     and (public.display_preview(current_setting('test.hh')::uuid) ->> 'vanocni_flotila')
+         is distinct from (select value from public.display_feeds where key = 'vanocni_flotila') then
+    raise exception 'FAIL: feed chybí v hodnotách displeje';
+  end if;
+end $$;
+
 -- Cizí uživatel náhled nedostane.
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000007c0","role":"authenticated"}', true);
 do $$
@@ -56,5 +71,5 @@ begin
 exception when sqlstate '42501' then null;
 end $$;
 
-select 'OK epaper_todo' as result;
+select 'OK epaper' as result;
 rollback;

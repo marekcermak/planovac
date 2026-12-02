@@ -3,8 +3,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { useToast } from '../../components/Toast'
 import { Button, Card, ErrorText, PageHeader } from '../../components/ui'
 import { useDisplay } from '../../display/DisplayProvider'
+import { FeedsCard } from '../../display/FeedsCard'
 import { useHousehold } from '../../household/HouseholdProvider'
-import type { Json } from '../../lib/database.types'
 import { errorMessage, supabase } from '../../lib/supabase'
 import { useStock } from '../../stock/StockProvider'
 import { BackLink } from './ZonesPage'
@@ -50,7 +50,7 @@ export function DisplaySettingsPage() {
     void load()
   }, [load])
 
-  async function saveSettings(patch: { zivyobraz_enabled?: boolean; display_fields?: Json }) {
+  async function saveSettings(patch: { zivyobraz_enabled?: boolean; display_fields?: Record<string, boolean> }) {
     if (!hh) return
     setError(null)
     const { error } = await supabase.from('settings').update(patch).eq('household_id', hh)
@@ -170,6 +170,8 @@ export function DisplaySettingsPage() {
           Soukromé úkoly, návyky a nálady nikdy.
         </p>
       </Card>
+
+      <FeedsCard onChange={() => void load()} />
 
       <Card
         title={
