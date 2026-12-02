@@ -97,7 +97,7 @@ Domácí PWA pro správu potravin (lednice, mrazák, spíž), kuchařku, plánov
   (`/cs/akce/akce-rozcestnik.html`, všechny akce v jedné stránce; místo z JSON-LD na stránce akce, max 15 dotazů
   s pauzou). Ostatní kandidáti (Planetum = JS aplikace, Kudy z nudy, prague.eu) nepoužitelné. Výběr bodováním bez AI
   (`functions/_shared/akce.ts`: děti/Mikuláš/trh/advent/venku +, výstavy/senioři/přednášky −, Dejvice +3, celá
-  Praha 6 povolená, víkend +1, max 1 akce za den, 3 akce / ~180 znaků). Cron neděle 19:00 Praha
+  Praha 6 povolená, víkend +1, víc akcí v jeden den povoleno, 3 akce / ~180 znaků). Cron neděle 19:00 Praha
   (`display_feeds_cron`), v Nastavení → Z webu tlačítko + „Proč tyhle“ s body. Všechny 4 body ePaperu hotové.
 - Edge Functions: `npx supabase functions deploy <name> --use-api --yes` (bez Dockeru).
 - SPEC rozšířen o Deník (fáze 5) a ruční odesílání na displej `display_pins` (fáze 6), `handwriting_notes` (fáze 7).

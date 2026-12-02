@@ -160,18 +160,15 @@ export function score(a: Akce, week: { from: string }): Scored {
   return { ...a, day, score: s, why }
 }
 
-/** 2–3 nejlepší, nejvýš jedna za den, seřazené podle data. Pod nulou jen když nic lepšího není. */
+/** 2–3 nejlepší (víc v jeden den nevadí), seřazené podle data. Pod nulou jen když nic lepšího není. */
 export function pick(list: Scored[], max = 3): Scored[] {
   const sorted = list.slice().sort((a, b) => b.score - a.score || a.day.localeCompare(b.day) || a.time.localeCompare(b.time))
   const out: Scored[] = []
-  const days = new Set<string>()
   for (const a of sorted) {
     if (out.length >= max) break
-    if (days.has(a.day)) continue
     if (a.score < 0 && out.length >= 2) break
     if (a.score < -2) break
     out.push(a)
-    days.add(a.day)
   }
   return out.sort((a, b) => a.day.localeCompare(b.day) || a.time.localeCompare(b.time))
 }
@@ -193,13 +190,26 @@ export function shortTitle(t: string, max: number): string {
 
 export const EMPTY_TEXT = 'Žádné akce nenalezeny'
 
+/** Akce ve stejný den pod jedno datum: „Út 8. 12. Vánoční zvyky, Mikulášská · Čt 10. 12. …“ */
+function join(items: Scored[], max: number): string {
+  const parts: string[] = []
+  let lastDay = ''
+  for (const a of items) {
+    const t = shortTitle(a.title, max)
+    if (a.day === lastDay) parts[parts.length - 1] += `, ${t}`
+    else parts.push(`${dayLabel(a.day)} ${t}`)
+    lastDay = a.day
+  }
+  return parts.join(' · ')
+}
+
 /** „So 12. 12. Trhy na Kulaťáku · Ne 13. 12. …“ – max ~180 znaků (2 řádky na displeji). */
 export function formatAkce(list: Scored[], limit = 180): string {
   if (list.length === 0) return EMPTY_TEXT
   for (let n = list.length; n >= 1; n--) {
     const items = list.slice(0, n)
     for (const max of [60, 50, 42, 36, 30]) {
-      const s = items.map((a) => `${dayLabel(a.day)} ${shortTitle(a.title, max)}`).join(' · ')
+      const s = join(items, max)
       if (s.length <= limit) return s
     }
     // při n položkách se nevejde ani zkrácené → o jednu méně (ale vybrané podle data, ne podle bodů)
