@@ -137,3 +137,20 @@ export function movePatch(t: { due_date: string | null }, to: Horizon, today = t
     ...(t.due_date && t.due_date <= today ? { due_date: null } : {}),
   }
 }
+
+const pragueIso = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Prague' })
+
+/** Den (YYYY-MM-DD, Praha), kdy byl úkol dán „Na displej – dnes“; null = není. */
+export function displayDay(t: { display_at: string | null }): string | null {
+  return t.display_at ? pragueIso.format(new Date(t.display_at)) : null
+}
+
+/** Je úkol dnes v rámečku „ToDo dnes“ na displeji? */
+export function onDisplayToday(t: { display_at: string | null; done_at: string | null }, today = todayIso()): boolean {
+  return !t.done_at && displayDay(t) === today
+}
+
+/** Patch pro „Na displej – dnes“: zapnout = i do sekce Dnes, vypnout = pryč z displeje. */
+export function displayPatch(on: boolean) {
+  return on ? { display_at: new Date().toISOString(), horizon: 'today' as const } : { display_at: null }
+}

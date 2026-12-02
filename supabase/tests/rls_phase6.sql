@@ -54,7 +54,8 @@ begin
   if v_v ->> 'marek_pripnuto_1' <> 'Zavolat babičce' then raise exception 'FAIL: pin'; end if;
   if v_v ->> 'nakup_pocet' <> '1' then raise exception 'FAIL: nákup'; end if;
   if v_v::text like '%Tajn%' then raise exception 'FAIL: na displej jde soukromé / návyk: %', v_v; end if;
-  if (select count(*) from jsonb_object_keys(v_v)) > 15 then raise exception 'FAIL: moc hodnot'; end if;
+  -- Společné hodnoty se posílají po dávkách max. 10, po lidech zvlášť (+ todo_dnes od 2026-12).
+  if (select count(*) from jsonb_object_keys(v_v)) > 16 then raise exception 'FAIL: moc hodnot'; end if;
 
   -- Vypnuté pole se neposílá vůbec (zivyobraz.eu zvládne ~15 hodnot na požadavek).
   update public.settings set display_fields = '{"ukoly": false}' where household_id = v_hh;

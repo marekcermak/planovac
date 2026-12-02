@@ -1,11 +1,12 @@
-import { Trash2 } from 'lucide-react'
+import { Monitor, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Sheet } from '../components/Sheet'
 import { Button, Chip, ErrorText, Field, SelectField } from '../components/ui'
 import { useHousehold } from '../household/HouseholdProvider'
 import { addDays, todayIso } from '../stock/expiry'
+import { useDisplay } from '../display/DisplayProvider'
 import { PinButton } from '../display/PinButton'
-import { HORIZON_LABEL, HORIZONS, RECURRENCE_LABEL, taskBucket, type Horizon } from './dates'
+import { displayPatch, HORIZON_LABEL, HORIZONS, onDisplayToday, RECURRENCE_LABEL, taskBucket, type Horizon } from './dates'
 import { useTasks, type Task } from './TasksProvider'
 
 /** Detail úkolu – úpravy všech polí. Úkol se bere živě ze stavu (realtime). */
@@ -28,6 +29,8 @@ const PRIORITIES: [number, string][] = [
 function TaskForm({ task, onDone }: { task: Task; onDone: () => void }) {
   const { update, remove } = useTasks()
   const { members, me } = useHousehold()
+  const display = useDisplay()
+  const onDisplay = onDisplayToday(task)
   const [title, setTitle] = useState(task.title)
   const [notes, setNotes] = useState(task.notes ?? '')
   const [due, setDue] = useState(task.due_date ?? '')
@@ -214,6 +217,19 @@ function TaskForm({ task, onDone }: { task: Task; onDone: () => void }) {
         </div>
       )}
 
+      {display.enabled && !task.done_at && (
+        <Button
+          type="button"
+          variant="secondary"
+          className={`w-full ${onDisplay ? '!text-red-700 dark:!text-red-400' : ''}`}
+          onClick={() => {
+            if (!onDisplay) setHorizon('today')
+            void update(task.id, displayPatch(!onDisplay)).catch((e: Error) => setError(e.message))
+          }}
+        >
+          <Monitor className="size-5" /> {onDisplay ? 'Na displeji dnes – sundat' : 'Na displej – dnes'}
+        </Button>
+      )}
       <PinButton kind="task" refId={task.id} text={task.title} className="w-full" />
       <ErrorText>{error}</ErrorText>
       <div className="flex gap-2">

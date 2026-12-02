@@ -1,9 +1,20 @@
-import { Briefcase, CalendarDays, Check, ChevronDown, House, ListFilter, Plus, User, Users, X } from 'lucide-react'
+import { Briefcase, CalendarDays, Check, ChevronDown, House, ListFilter, Monitor, Plus, User, Users, X } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { Button, ErrorText } from '../../components/ui'
+import { useDisplay } from '../../display/DisplayProvider'
 import { todayIso } from '../../stock/expiry'
-import { dueLabel, HORIZON_LABEL, HORIZONS, movePatch, parseQuickTask, taskBucket, type Horizon } from '../../tasks/dates'
+import {
+  displayDay,
+  displayPatch,
+  dueLabel,
+  HORIZON_LABEL,
+  HORIZONS,
+  movePatch,
+  parseQuickTask,
+  taskBucket,
+  type Horizon,
+} from '../../tasks/dates'
 import { TASK_DRAG_MIME, TaskRow } from '../../tasks/TaskRow'
 import { TaskSheet } from '../../tasks/TaskSheet'
 import { useTasks, type Task } from '../../tasks/TasksProvider'
@@ -80,6 +91,10 @@ export function TasksPage() {
   const [target, setTarget] = useState<Horizon>(composer.target)
   const [isShared, setIsShared] = useState(composer.shared)
   const [isWork, setIsWork] = useState(composer.work)
+  // Termín vybraný v kalendáři má přednost před termínem z textu; po přidání se vymaže.
+  const [pickedDue, setPickedDue] = useState('')
+  const [toDisplay, setToDisplay] = useState(false)
+  const display = useDisplay()
   const [busy, setBusy] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
 
@@ -95,7 +110,16 @@ export function TasksPage() {
   const parsed = parseQuickTask(text)
   const today = todayIso()
   // Termín z textu rozhodne sám (dnes → Dnes), jinak vybraná sekce.
-  const newHorizon: Horizon = parsed.due ? (parsed.due <= today ? 'today' : target === 'long' ? 'long' : 'week') : target
+  const due = pickedDue || parsed.due
+  const newHorizon: Horizon = toDisplay
+    ? 'today'
+    : due
+      ? due <= today
+        ? 'today'
+        : target === 'long'
+          ? 'long'
+          : 'week'
+      : target
 
   // „T“ na PC / odkaz ?novy=1 → kurzor do pole pro nový úkol.
   useEffect(() => {
@@ -113,13 +137,16 @@ export function TasksPage() {
     try {
       await add({
         title: parsed.title.trim(),
-        due_date: parsed.due,
+        due_date: due,
         priority: parsed.important ? 2 : 1,
         visibility: isShared ? 'shared' : 'private',
         horizon: newHorizon,
         is_work: isWork,
+        ...(toDisplay ? { display_at: new Date().toISOString() } : {}),
       })
       setText('')
+      setPickedDue('')
+      setToDisplay(false)
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Nepodařilo se přidat.')
     } finally {
@@ -188,7 +215,7 @@ export function TasksPage() {
             }`}
           >
             <CalendarDays className="size-4" />
-            {parsed.due ? `${HORIZON_LABEL[newHorizon]} · ${dueLabel(parsed.due)}` : HORIZON_LABEL[newHorizon]}
+            {HORIZON_LABEL[newHorizon]}
             <ChevronDown className="size-3.5 opacity-60" />
             <select
               aria-label="Kam úkol přidat"
@@ -203,6 +230,46 @@ export function TasksPage() {
               ))}
             </select>
           </label>
+          <label
+            className={`relative inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium ring-1 ${
+              due
+                ? 'bg-violet-50 text-violet-800 ring-violet-300 dark:bg-violet-950/50 dark:text-violet-200 dark:ring-violet-700'
+                : 'text-neutral-600 ring-neutral-300 dark:text-neutral-300 dark:ring-neutral-700'
+            }`}
+            title="Termín – v ten den se úkol sám přesune do Dnes"
+          >
+            <CalendarDays className="size-4" />
+            {due ? dueLabel(due) : 'Termín'}
+            <input
+              type="date"
+              aria-label="Termín úkolu"
+              value={due ?? ''}
+              min={today}
+              onChange={(e) => setPickedDue(e.target.value)}
+              className="absolute inset-0 cursor-pointer opacity-0"
+            />
+          </label>
+          {pickedDue && (
+            <button
+              type="button"
+              onClick={() => setPickedDue('')}
+              aria-label="Zrušit termín"
+              className="-ml-1 flex size-9 items-center justify-center rounded-lg text-neutral-400 hover:text-neutral-700"
+            >
+              <X className="size-4" />
+            </button>
+          )}
+          {display.enabled && (
+            <Pill
+              active={toDisplay}
+              onClick={() => setToDisplay((v) => !v)}
+              icon={<Monitor className="size-4" />}
+              activeClass="bg-red-50 text-red-800 ring-red-300 dark:bg-red-950/50 dark:text-red-200 dark:ring-red-700"
+              title="Na displej do rámečku ToDo dnes"
+            >
+              Na displej – dnes
+            </Pill>
+          )}
           <Pill
             active={isShared}
             onClick={toggleShared}
@@ -225,6 +292,8 @@ export function TasksPage() {
         </div>
       </form>
       <ErrorText>{formError ?? error}</ErrorText>
+
+      {display.enabled && <LeftoverDisplay tasks={tasks} today={today} onError={setFormError} />}
 
       {/* ---------- Filtr ---------- */}
       <div className="relative -mb-2 flex items-center justify-end gap-2">
@@ -415,5 +484,46 @@ function List({ tasks, onOpen, showMove = false }: { tasks: Task[]; onOpen: (id:
         <TaskRow key={t.id} task={t} onOpen={() => onOpen(t.id)} showMove={showMove} />
       ))}
     </ul>
+  )
+}
+
+/** Nesplněné úkoly z displeje z minulých dnů (max. týden zpět): nabídnout na dnešek, nic automaticky. */
+function LeftoverDisplay({ tasks, today, onError }: { tasks: Task[]; today: string; onError: (m: string) => void }) {
+  const { update } = useTasks()
+  const weekAgo = new Date(Date.now() - 7 * 86_400_000).toISOString()
+  const left = tasks.filter((t) => {
+    const d = displayDay(t)
+    return !t.done_at && d !== null && d < today && t.display_at! >= weekAgo
+  })
+  if (left.length === 0) return null
+  const run = (ids: string[], on: boolean) =>
+    void Promise.all(ids.map((id) => update(id, displayPatch(on)))).catch((e: Error) => onError(e.message))
+  return (
+    <section className="rounded-2xl bg-red-50 p-3 ring-1 ring-red-200 dark:bg-red-950/30 dark:ring-red-900">
+      <p className="mb-2 flex items-center gap-2 text-sm font-medium">
+        <Monitor className="size-4 text-red-600" /> Z displeje zůstalo nesplněné – dát i na dnes?
+      </p>
+      <div className="flex flex-wrap gap-1.5">
+        {left.map((t) => (
+          <button
+            key={t.id}
+            onClick={() => run([t.id], true)}
+            className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-white px-2.5 text-sm ring-1 ring-red-200 hover:ring-red-400 dark:bg-neutral-900 dark:ring-red-900"
+          >
+            <Plus className="size-3.5 text-red-600" /> {t.title}
+          </button>
+        ))}
+      </div>
+      <div className="mt-2 flex gap-2">
+        {left.length > 1 && (
+          <Button variant="secondary" className="min-h-9 text-sm" onClick={() => run(left.map((t) => t.id), true)}>
+            Všechny na dnes
+          </Button>
+        )}
+        <Button variant="ghost" className="min-h-9 text-sm" onClick={() => run(left.map((t) => t.id), false)}>
+          Ne, díky
+        </Button>
+      </div>
+    </section>
   )
 }

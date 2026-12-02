@@ -1,9 +1,10 @@
-import { ArrowDown, ArrowUp, Briefcase, CalendarDays, Check, House, Repeat, Star, User, Users } from 'lucide-react'
+import { ArrowDown, ArrowUp, Briefcase, CalendarDays, Check, House, Monitor, Repeat, Star, User, Users } from 'lucide-react'
 import { useToast } from '../components/Toast'
 import { Avatar } from '../components/ui'
+import { useDisplay } from '../display/DisplayProvider'
 import { useHousehold } from '../household/HouseholdProvider'
 import { daysLeft, todayIso } from '../stock/expiry'
-import { dueLabel, movePatch, taskBucket, type Horizon } from './dates'
+import { displayPatch, dueLabel, movePatch, onDisplayToday, taskBucket, type Horizon } from './dates'
 import { useTasks, type Task } from './TasksProvider'
 
 /** Kam úkol posunout jedním ťuknutím: Dnes ↔ Týden, Dlouhodobé → Týden. */
@@ -41,6 +42,7 @@ export function TaskRow({
 }) {
   const { setDone, update, top3 } = useTasks()
   const { members } = useHousehold()
+  const display = useDisplay()
   const toast = useToast()
   const done = !!task.done_at
   const assignee = members.length > 1 && task.assignee_id ? members.find((m) => m.user_id === task.assignee_id) : undefined
@@ -59,6 +61,12 @@ export function TaskRow({
   }
 
   const move = showMove && !done ? MOVE[taskBucket(task, today)] : null
+  const onDisplay = onDisplayToday(task, today)
+  // „Na displej – dnes“ v sekci Dnes (a u úkolu, který už na displeji je).
+  const showDisplay = display.enabled && !done && showMove && (onDisplay || taskBucket(task, today) === 'today')
+  function toggleDisplay() {
+    void update(task.id, displayPatch(!onDisplay)).catch((e: Error) => toast(e.message, 'error'))
+  }
   function doMove() {
     if (!move) return
     void update(task.id, movePatch(task, move.to, today)).catch((e: Error) => toast(e.message, 'error'))
@@ -146,6 +154,17 @@ export function TaskRow({
         >
           {move.up ? <ArrowUp className="size-4" /> : <ArrowDown className="size-4" />}
           {move.label}
+        </button>
+      )}
+      {showDisplay && (
+        <button
+          aria-label={onDisplay ? `Sundat z displeje: ${task.title}` : `Na displej – dnes: ${task.title}`}
+          aria-pressed={onDisplay}
+          title={onDisplay ? 'Na displeji (ToDo dnes) – ťukni pro sundání' : 'Na displej – dnes'}
+          onClick={toggleDisplay}
+          className="flex size-11 shrink-0 items-center justify-center"
+        >
+          <Monitor className={`size-5 ${onDisplay ? 'text-red-600 dark:text-red-400' : 'text-neutral-300 dark:text-neutral-600'}`} />
         </button>
       )}
       {showStar && !done && (

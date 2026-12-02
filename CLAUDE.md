@@ -77,6 +77,11 @@ Domácí PWA pro správu potravin (lednice, mrazák, spíž), kuchařku, plánov
 - 2026-11-11: kuchařka „Babičovy dobroty“ (PDF z Google Docu) + 7 receptů z odkazů naimportována přímo do DB
   (19 receptů, kapitoly Koření / Svačiny / Zavařování, 3 fotky; podklady a SQL v `import/`, mimo git).
   Párování surovin (`kitchen/parse.ts` stemMatches) už nebere jiná slova ani přídavná jména (kurkuma ≠ kuře).
+- ePaper „Přehled týden + ToDo“ (`docs/SPEC-epaper.md`, pořadí: 1 todo_dnes → 4 flotila → 2 iCal → 3 akce Dejvice).
+  2026-12-02 bod 1 v kódu, čeká na test: `tasks.display_at` („Na displej – dnes“, ikona monitoru v sekci Dnes,
+  v detailu i v kartě nového úkolu), hodnota `todo_dnes` (`_display_todo`, max 8 řádků po 32 znacích, `\n` – ověřit
+  na displeji), o půlnoci se vyprázdní sama, nesplněné z minulých dnů jen nabídne. Společné hodnoty se posílají
+  po dávkách max. 10. Karta nového úkolu má výběr termínu. Do kalendáře (iCal) jen úkoly s volbou „do kalendáře“.
 - Edge Functions: `npx supabase functions deploy <name> --use-api --yes` (bez Dockeru).
 - SPEC rozšířen o Deník (fáze 5) a ruční odesílání na displej `display_pins` (fáze 6), `handwriting_notes` (fáze 7).
 - PWA: HTML se načítá NetworkFirst (jinak Safari po odkazu z e-mailu spustilo starou verzi).

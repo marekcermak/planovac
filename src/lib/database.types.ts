@@ -1305,6 +1305,7 @@ export type Database = {
         Row: {
           assignee_id: string | null
           created_at: string
+          display_at: string | null
           done_at: string | null
           done_by: string | null
           due_date: string | null
@@ -1325,6 +1326,7 @@ export type Database = {
         Insert: {
           assignee_id?: string | null
           created_at?: string
+          display_at?: string | null
           done_at?: string | null
           done_by?: string | null
           due_date?: string | null
@@ -1345,6 +1347,7 @@ export type Database = {
         Update: {
           assignee_id?: string | null
           created_at?: string
+          display_at?: string | null
           done_at?: string | null
           done_by?: string | null
           due_date?: string | null
