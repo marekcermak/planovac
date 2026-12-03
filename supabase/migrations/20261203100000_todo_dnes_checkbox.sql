@@ -1,5 +1,5 @@
--- ToDo dnes jako zaškrtávací seznam: nesplněný úkol „☐ úkol“, hotový zůstane a je přeškrtnutý
--- („☑ ú̶k̶o̶l̶“, kombinující znak U+0336 za každým znakem). Dřív hotový z displeje zmizel.
+-- ToDo dnes jako zaškrtávací seznam: nesplněný úkol „☐ úkol“, hotový zůstane jako „☑ úkol“.
+-- Dřív hotový z displeje zmizel.
 -- Při víc než 8 položkách mají přednost nesplněné; pořadí na displeji zůstává podle přidání.
 
 create or replace function public._display_todo(p_household_id uuid)
@@ -23,7 +23,7 @@ begin
   select array_agg(line order by display_at) into v_lines
     from (
       select display_at,
-             case when done then '☑ ' || regexp_replace(t, '(.)', E'\\1' || U&'\0336', 'g') else '☐ ' || t end as line
+             case when done then '☑ ' else '☐ ' end || t as line
         from (
           select done_at is not null as done, display_at,
                  case when char_length(t0) > 30 then rtrim(left(t0, 29)) || '…' else t0 end as t,

@@ -17,7 +17,7 @@ begin
 
   if public.display_preview(v_hh) ->> 'todo_dnes' <> 'Nic na dnes 🙂' then raise exception 'FAIL: prázdný seznam'; end if;
 
-  -- Kritérium 1: dva úkoly → dva řádky „☐ …“ v pořadí přidání; hotový zůstane přeškrtnutý „☑ …“.
+  -- Kritérium 1: dva úkoly → dva řádky „☐ …“ v pořadí přidání; hotový zůstane jako „☑ …“.
   insert into public.tasks (household_id, title, display_at) values (v_hh, 'Zalít kytky', now() - interval '1 minute');
   insert into public.tasks (household_id, title, display_at) values (v_hh, 'Nákup', now());
   insert into public.tasks (household_id, title) values (v_hh, 'Není na displeji');
@@ -27,7 +27,7 @@ begin
   if v_t <> E'☐ Zalít kytky\n☐ Nákup' then raise exception 'FAIL: dva úkoly = %', v_t; end if;
   update public.tasks set done_at = now() where title = 'Nákup';
   v_t := public.display_preview(v_hh) ->> 'todo_dnes';
-  if v_t <> E'☐ Zalít kytky\n☑ ' || U&'N\0336\00E1\0336k\0336u\0336p\0336' then
+  if v_t <> E'☐ Zalít kytky\n☑ Nákup' then
     raise exception 'FAIL: po odškrtnutí = %', v_t;
   end if;
   -- Vrácení odškrtnutí → zase prázdný čtvereček.
@@ -48,7 +48,7 @@ begin
   if array_length(string_to_array(v_t, E'\n'), 1) <> 8 or v_t not like E'%\n+ další 5' or v_t like '%☑%' then
     raise exception 'FAIL: přetečení = %', v_t;
   end if;
-  if exists (select 1 from unnest(string_to_array(v_t, E'\n')) l where char_length(replace(l, U&'\0336', '')) > 32) then
+  if exists (select 1 from unnest(string_to_array(v_t, E'\n')) l where char_length(l) > 32) then
     raise exception 'FAIL: řádek delší než 32: %', v_t;
   end if;
 end $$;
