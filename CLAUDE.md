@@ -99,7 +99,7 @@ Domácí PWA pro správu potravin (lednice, mrazák, spíž), kuchařku, plánov
   (`functions/_shared/akce.ts`: děti/Mikuláš/trh/advent/venku +, výstavy/senioři/přednášky −, Dejvice +3, celá
   Praha 6 povolená, víkend +1, víc akcí v jeden den povoleno, 3 akce / ~180 znaků). Cron neděle 19:00 Praha
   (`display_feeds_cron`), v Nastavení → Z webu tlačítko + „Proč tyhle“ s body. Všechny 4 body ePaperu hotové.
-  2026-12-03 (v kódu, migrace 20261203100000 čeká na db:push a test na displeji): `todo_dnes` jako zaškrtávací
+  2026-12-03 (migrace 20261203100000 nasazena, čeká na test na displeji): `todo_dnes` jako zaškrtávací
   seznam – „☐ úkol“, hotový zůstává „☑ úkol“ (bez přeškrtnutí), při přetečení mají přednost nesplněné; ikona displeje
   v aplikaci platí i pro hotový (lze sundat).
 - Edge Functions: `npx supabase functions deploy <name> --use-api --yes` (bez Dockeru).
