@@ -102,6 +102,11 @@ Domácí PWA pro správu potravin (lednice, mrazák, spíž), kuchařku, plánov
   2026-12-03 (migrace 20261203100000 nasazena, čeká na test na displeji): `todo_dnes` jako zaškrtávací
   seznam – „☐ úkol“, hotový zůstává „☑ úkol“ (bez přeškrtnutí), při přetečení mají přednost nesplněné; ikona displeje
   v aplikaci platí i pro hotový (lze sundat).
+  2026-12-03 nasazeno: dny otevřených dveří školek v iCal feedu. Tabulka `calendar_extra` (jen čtení pro členy,
+  plní import) jde do `calendar_ics_events` jen na nadcházející měsíc. Řádky se stejným `group_title` se po dnech
+  sloučí do jedné celodenní události („DOD školky: Motýlek 9:30, Vokovická 16“). Zdroj:
+  `../skolky-p6/data/ms_praha6_dod.csv` + soukromé školky a termíny zápisu ve `scripts/skolky-dod.py`.
+  Po změně CSV vygeneruj SQL skriptem znovu a pusť ho přes `supabase db query` (zdroj se celý přepíše).
 - Edge Functions: `npx supabase functions deploy <name> --use-api --yes` (bez Dockeru).
 - SPEC rozšířen o Deník (fáze 5) a ruční odesílání na displej `display_pins` (fáze 6), `handwriting_notes` (fáze 7).
 - PWA: HTML se načítá NetworkFirst (jinak Safari po odkazu z e-mailu spustilo starou verzi).

@@ -59,6 +59,54 @@ export type Database = {
           },
         ]
       }
+      calendar_extra: {
+        Row: {
+          day: string
+          end_time: string | null
+          group_title: string | null
+          household_id: string
+          id: string
+          notes: string | null
+          source: string
+          start_time: string | null
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          day: string
+          end_time?: string | null
+          group_title?: string | null
+          household_id: string
+          id?: string
+          notes?: string | null
+          source: string
+          start_time?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          day?: string
+          end_time?: string | null
+          group_title?: string | null
+          household_id?: string
+          id?: string
+          notes?: string | null
+          source?: string
+          start_time?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_extra_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       categories: {
         Row: {
           default_shelf_life_days: number | null
