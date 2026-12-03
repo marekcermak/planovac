@@ -27,13 +27,15 @@ Tahle aplikace (Plánovač) už umí posílat (pushovat) hodnoty do Živého obr
 ### Chování
 - U každého úkolu v Plánovači chci akci **„Na displej – dnes“** (tlačítko / přepínač).
 - Úkoly můžu na displej přidávat **postupně** během dne. Při každé změně seznamu (přidání, odškrtnutí, smazání, přejmenování) aplikace pushne **celý aktuální seznam** do `todo_dnes`. Hodnota se přepisuje celá, takže se nesmí posílat jen nová položka.
-- Odškrtnutý (hotový) úkol z displeje zmizí.
+- Odškrtnutý (hotový) úkol na displeji zůstane, přeškrtnutý (změna 2026-12-03, dřív zmizel).
 - O půlnoci se seznam vyprázdní. Nesplněné úkoly z minulého dne **nepřenášet automaticky**, jen je v aplikaci nabídni k přidání na nový den.
 - Prázdný seznam = pushnout text `Nic na dnes 🙂`. Pokud font emoji nevykreslí, nech jen `Nic na dnes`.
 
 ### Formát textu
 - Rámeček má na text zhruba 276 × 148 px a písmo 13 px. Vejde se tedy přibližně **8 řádků po ~32 znacích**.
-- Jedna položka na řádek, s odrážkou: `• Zalít kytky`
+- Jedna položka na řádek jako zaškrtávací seznam: nesplněná `☐ Zalít kytky`, hotová `☑ N̶á̶k̶u̶p̶`
+  (přeškrtnutí = kombinující znak U+0336 za každým znakem; **ověřit na displeji**, jestli ho font vykreslí).
+  Při přetečení mají přednost nesplněné.
 - Řádky odděl `\n`. **Ověř na prvním pushi**, jestli Živý obraz `\n` v prvku „Text – blok“ zalomí. Pokud ne, použij oddělovač ` · ` a nech zalamování na prvku.
 - Položky delší než ~32 znaků zkrať a přidej „…“.
 - Při více než 8 položkách zobraz prvních 7 a jako poslední řádek `+ další 3`.
@@ -42,8 +44,13 @@ Tahle aplikace (Plánovač) už umí posílat (pushovat) hodnoty do Živého obr
 Vstup v aplikaci: „Zalít kytky“ → Na displej – dnes, „Nákup“ → Na displej – dnes
 Push do `todo_dnes`:
 ```
-• Zalít kytky
-• Nákup
+☐ Zalít kytky
+☐ Nákup
+```
+Po odškrtnutí „Nákup“:
+```
+☐ Zalít kytky
+☑ N̶á̶k̶u̶p̶
 ```
 
 ---
@@ -130,7 +137,7 @@ Použij plánovač, který aplikace už má. Když žádný nemá, navrhni nejje
 
 ## Akceptační kritéria
 
-1. Přidám „Zalít kytky“ a „Nákup“ na displej → do `todo_dnes` dorazí oba řádky. Odškrtnu „Nákup“ → zůstane jen „Zalít kytky“.
+1. Přidám „Zalít kytky“ a „Nákup“ na displej → do `todo_dnes` dorazí oba řádky. Odškrtnu „Nákup“ → zůstane přeškrtnutý „☑ N̶á̶k̶u̶p̶“.
 2. Přidám „Jít k Romanovi“ s datem čtvrtek → událost je ve zvoleném kalendáři (A nebo B) na čtvrtek. Po smazání v Plánovači zmizí.
 3. Ruční spuštění „Akce v Dejvicích“ pošle do `akce_dejvice` 2–3 akce na příští týden ve formátu výše.
 4. Ruční spuštění flotily pošle do `vanocni_flotila` dnešní linky ve formátu výše.

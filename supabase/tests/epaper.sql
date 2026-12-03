@@ -17,32 +17,38 @@ begin
 
   if public.display_preview(v_hh) ->> 'todo_dnes' <> 'Nic na dnes 🙂' then raise exception 'FAIL: prázdný seznam'; end if;
 
-  -- Kritérium 1: dva úkoly → dva řádky v pořadí přidání; hotový zmizí.
+  -- Kritérium 1: dva úkoly → dva řádky „☐ …“ v pořadí přidání; hotový zůstane přeškrtnutý „☑ …“.
   insert into public.tasks (household_id, title, display_at) values (v_hh, 'Zalít kytky', now() - interval '1 minute');
   insert into public.tasks (household_id, title, display_at) values (v_hh, 'Nákup', now());
   insert into public.tasks (household_id, title) values (v_hh, 'Není na displeji');
   -- Včerejší (nesplněný) se nepřenáší.
   insert into public.tasks (household_id, title, display_at) values (v_hh, 'Včerejší', now() - interval '2 days');
   v_t := public.display_preview(v_hh) ->> 'todo_dnes';
-  if v_t <> E'• Zalít kytky\n• Nákup' then raise exception 'FAIL: dva úkoly = %', v_t; end if;
+  if v_t <> E'☐ Zalít kytky\n☐ Nákup' then raise exception 'FAIL: dva úkoly = %', v_t; end if;
   update public.tasks set done_at = now() where title = 'Nákup';
   v_t := public.display_preview(v_hh) ->> 'todo_dnes';
-  if v_t <> '• Zalít kytky' then raise exception 'FAIL: po odškrtnutí = %', v_t; end if;
+  if v_t <> E'☐ Zalít kytky\n☑ ' || U&'N\0336\00E1\0336k\0336u\0336p\0336' then
+    raise exception 'FAIL: po odškrtnutí = %', v_t;
+  end if;
+  -- Vrácení odškrtnutí → zase prázdný čtvereček.
+  update public.tasks set done_at = null where title = 'Nákup';
+  if public.display_preview(v_hh) ->> 'todo_dnes' <> E'☐ Zalít kytky\n☐ Nákup' then raise exception 'FAIL: vrácení'; end if;
+  update public.tasks set done_at = now() where title = 'Nákup';
 
-  -- Dlouhý název se zkrátí na ~32 znaků i s odrážkou.
+  -- Dlouhý název se zkrátí na ~32 znaků i se čtverečkem.
   update public.tasks set title = 'Zavolat do pojišťovny kvůli smlouvě na auto' where title = 'Zalít kytky';
-  v_t := public.display_preview(v_hh) ->> 'todo_dnes';
-  if char_length(v_t) > 32 or v_t not like '%…' then raise exception 'FAIL: zkrácení = %', v_t; end if;
+  v_t := split_part(public.display_preview(v_hh) ->> 'todo_dnes', E'\n', 1);
+  if char_length(v_t) > 32 or v_t not like '☐ %…' then raise exception 'FAIL: zkrácení = %', v_t; end if;
 
-  -- Víc než 8 → 7 + „+ další N“, max 8 řádků.
+  -- Víc než 8 → 7 + „+ další N“, max 8 řádků; nesplněné mají přednost před hotovými.
   for v_i in 1..10 loop
     insert into public.tasks (household_id, title, display_at) values (v_hh, 'Úkol ' || v_i, now() + v_i * interval '1 second');
   end loop;
   v_t := public.display_preview(v_hh) ->> 'todo_dnes';
-  if array_length(string_to_array(v_t, E'\n'), 1) <> 8 or v_t not like E'%\n+ další 4' then
+  if array_length(string_to_array(v_t, E'\n'), 1) <> 8 or v_t not like E'%\n+ další 5' or v_t like '%☑%' then
     raise exception 'FAIL: přetečení = %', v_t;
   end if;
-  if exists (select 1 from unnest(string_to_array(v_t, E'\n')) l where char_length(l) > 32) then
+  if exists (select 1 from unnest(string_to_array(v_t, E'\n')) l where char_length(replace(l, U&'\0336', '')) > 32) then
     raise exception 'FAIL: řádek delší než 32: %', v_t;
   end if;
 end $$;

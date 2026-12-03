@@ -145,9 +145,9 @@ export function displayDay(t: { display_at: string | null }): string | null {
   return t.display_at ? pragueIso.format(new Date(t.display_at)) : null
 }
 
-/** Je úkol dnes v rámečku „ToDo dnes“ na displeji? */
-export function onDisplayToday(t: { display_at: string | null; done_at: string | null }, today = todayIso()): boolean {
-  return !t.done_at && displayDay(t) === today
+/** Je úkol dnes v rámečku „ToDo dnes“ na displeji? Hotový tam zůstává přeškrtnutý. */
+export function onDisplayToday(t: { display_at: string | null }, today = todayIso()): boolean {
+  return displayDay(t) === today
 }
 
 /** Patch pro „Na displej – dnes“: zapnout = i do sekce Dnes, vypnout = pryč z displeje. */
