@@ -101,14 +101,6 @@ export function dueGroup(due: string | null): DueGroup {
   return 'later'
 }
 
-export const RECURRENCE_LABEL: Record<string, string> = {
-  daily: 'Každý den',
-  weekdays: 'Každý pracovní den',
-  weekly: 'Každý týden',
-  monthly: 'Každý měsíc',
-  yearly: 'Každý rok',
-}
-
 export type Horizon = 'today' | 'week' | 'long'
 
 export const HORIZONS: Horizon[] = ['today', 'week', 'long']

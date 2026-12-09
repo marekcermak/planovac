@@ -1,4 +1,4 @@
-import { Briefcase, CalendarCheck, CalendarDays, Check, ChevronDown, Clock, House, ListFilter, Monitor, Plus, User, Users, X } from 'lucide-react'
+import { Briefcase, CalendarCheck, CalendarDays, Check, ChevronDown, Clock, House, ListFilter, Monitor, Plus, Repeat, User, Users, X } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { Button, ErrorText } from '../../components/ui'
@@ -16,6 +16,8 @@ import {
   taskBucket,
   type Horizon,
 } from '../../tasks/dates'
+import { alignDue, parseRule, ruleLabel } from '../../tasks/recurrence'
+import { RecurrencePicker } from '../../tasks/RecurrencePicker'
 import { TASK_DRAG_MIME, TaskRow } from '../../tasks/TaskRow'
 import { TaskSheet } from '../../tasks/TaskSheet'
 import { useTasks, type Task } from '../../tasks/TasksProvider'
@@ -98,6 +100,9 @@ export function TasksPage() {
   // Do kalendáře na displeji (jen tento úkol): vyžaduje termín, úkol bude společný; čas volitelný.
   const [toCalendar, setToCalendar] = useState(false)
   const [pickedTime, setPickedTime] = useState('')
+  // Opakování ('' = ne); panel s výběrem se otevře pilulkou „Opakovat“.
+  const [recurrence, setRecurrence] = useState('')
+  const [repeatOpen, setRepeatOpen] = useState(false)
   const display = useDisplay()
   const [busy, setBusy] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
@@ -114,7 +119,8 @@ export function TasksPage() {
   const parsed = parseQuickTask(text)
   const today = todayIso()
   // Termín z textu rozhodne sám (dnes → Dnes), jinak vybraná sekce.
-  const due = pickedDue || parsed.due
+  // Opakovaný úkol dostane termín vždy („každou středu“ → nejbližší středa).
+  const due = alignDue(parseRule(recurrence), pickedDue || parsed.due, today)
   const newHorizon: Horizon = toDisplay
     ? 'today'
     : due
@@ -149,11 +155,14 @@ export function TasksPage() {
         horizon: newHorizon,
         is_work: isWork,
         in_calendar: toCalendar && !!due,
+        recurrence: recurrence || null,
         ...(toDisplay ? { display_at: new Date().toISOString() } : {}),
       })
       setText('')
       setPickedDue('')
       setPickedTime('')
+      setRecurrence('')
+      setRepeatOpen(false)
       setToDisplay(false)
       setToCalendar(false)
     } catch (err) {
@@ -334,8 +343,22 @@ export function TasksPage() {
           >
             {isWork ? 'Pracovní' : 'Osobní'}
           </Pill>
+          <Pill
+            active={!!recurrence || repeatOpen}
+            onClick={() => setRepeatOpen((v) => !v)}
+            icon={<Repeat className="size-4" />}
+            activeClass="bg-amber-50 text-amber-800 ring-amber-300 dark:bg-amber-950/50 dark:text-amber-200 dark:ring-amber-700"
+            title="Opakovaný úkol (každou středu, obden, každý 2. týden…)"
+          >
+            {recurrence ? ruleLabel(parseRule(recurrence)) : 'Opakovat'}
+          </Pill>
           {parsed.important && <span className="text-sm font-medium text-red-600">! důležité</span>}
         </div>
+        {repeatOpen && (
+          <div className="mt-2 border-t border-neutral-100 px-1 pt-2 dark:border-neutral-800">
+            <RecurrencePicker value={recurrence} onChange={setRecurrence} />
+          </div>
+        )}
       </form>
       <ErrorText>{formError ?? error}</ErrorText>
 

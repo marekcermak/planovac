@@ -9,6 +9,7 @@ import { errorMessage, supabase } from '../../lib/supabase'
 import { STATUS_BADGE, STATUS_LABEL, useAvailability } from '../../kitchen/availability'
 import { useKitchen, type RecipeIngredient } from '../../kitchen/KitchenProvider'
 import { CookSheet } from '../../kitchen/CookSheet'
+import { RecipeNotes, removeRecipeNotePhotos } from '../../kitchen/RecipeNotes'
 import { splitSteps } from '../../kitchen/RecipeEditor'
 import { AddFromRecipeSheet } from '../../shopping/AddFromRecipeSheet'
 import { PlanRecipeButton } from '../../meals/MealParts'
@@ -74,6 +75,7 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
 
   async function remove() {
     if (recipe.photo_paths.length) await supabase.storage.from(RECIPE_BUCKET).remove(recipe.photo_paths)
+    await removeRecipeNotePhotos(recipe.id)
     const { error } = await supabase.from('recipes').delete().eq('id', recipe.id)
     if (error) return setError(errorMessage(error))
     removeLocal('recipes', recipe.id)
@@ -225,6 +227,7 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
               <ExternalLink className="size-4" /> Původní recept
             </a>
           )}
+          <RecipeNotes recipeId={recipe.id} />
         </div>
       </div>
 

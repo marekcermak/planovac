@@ -107,6 +107,13 @@ Domácí PWA pro správu potravin (lednice, mrazák, spíž), kuchařku, plánov
   sloučí do jedné celodenní události („DOD školky: Motýlek 9:30, Vokovická 16“). Zdroj:
   `../skolky-p6/data/ms_praha6_dod.csv` + soukromé školky a termíny zápisu ve `scripts/skolky-dod.py`.
   Po změně CSV vygeneruj SQL skriptem znovu a pusť ho přes `supabase db query` (zdroj se celý přepíše).
+- 2026-12-09 (migrace 20261209100000 nasazena, čeká na test): modulární opakování úkolů – `tasks.recurrence`
+  jako „jednotka:interval[:dny]“ (d:2 obden, w:1:3 každou středu, w:2:1,4, m:1, y:1; staré hodnoty převedeny),
+  SQL `next_due` + `tasks/recurrence.ts` (popisky, zarovnání termínu na nejbližší vybraný den), `RecurrencePicker`
+  v detailu úkolu i v kartě nového úkolu (pilulka „Opakovat“). Deník receptu `recipe_notes` (poznámka, datum,
+  fotky v `recipe-photos/{hh}/{recept}/notes/`), `kitchen/RecipeNotes.tsx` na stránce receptu.
+  Do DB přidány recepty Jablečný perník (fotka z `import/fotky`), Kváskový chleba, Focaccia (`import/import-recepty-2.sql`).
+  Fotky do Storage: `npx supabase --experimental storage cp <soubor> ss:///recipe-photos/<cesta> --remote --yes`.
 - Edge Functions: `npx supabase functions deploy <name> --use-api --yes` (bez Dockeru).
 - SPEC rozšířen o Deník (fáze 5) a ruční odesílání na displej `display_pins` (fáze 6), `handwriting_notes` (fáze 7).
 - PWA: HTML se načítá NetworkFirst (jinak Safari po odkazu z e-mailu spustilo starou verzi).

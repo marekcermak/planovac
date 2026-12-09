@@ -1,12 +1,14 @@
 import { CalendarCheck, Monitor, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Sheet } from '../components/Sheet'
-import { Button, Chip, ErrorText, Field, SelectField } from '../components/ui'
+import { Button, Chip, ErrorText, Field } from '../components/ui'
 import { useHousehold } from '../household/HouseholdProvider'
 import { addDays, todayIso } from '../stock/expiry'
 import { useDisplay } from '../display/DisplayProvider'
 import { PinButton } from '../display/PinButton'
-import { CALENDAR_HINT, displayPatch, HORIZON_LABEL, timeLabel, HORIZONS, onDisplayToday, RECURRENCE_LABEL, taskBucket, type Horizon } from './dates'
+import { CALENDAR_HINT, displayPatch, HORIZON_LABEL, timeLabel, HORIZONS, onDisplayToday, taskBucket, type Horizon } from './dates'
+import { alignDue, parseRule } from './recurrence'
+import { RecurrencePicker } from './RecurrencePicker'
 import { useTasks, type Task } from './TasksProvider'
 
 /** Detail úkolu – úpravy všech polí. Úkol se bere živě ze stavu (realtime). */
@@ -66,19 +68,23 @@ function TaskForm({ task, onDone }: { task: Task; onDone: () => void }) {
       className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault()
+        // Opakovaný úkol potřebuje termín; „každou středu“ posune termín na nejbližší středu.
+        const finalDue = alignDue(parseRule(recurrence), due || null, today)
+        const finalHorizon: Horizon =
+          finalDue && finalDue <= today ? 'today' : finalDue && finalDue !== due && horizon === 'today' ? 'week' : horizon
         void run(() =>
           update(task.id, {
             title: title.trim(),
             notes: notes.trim() || null,
-            due_date: due || null,
-            due_time: due && time ? time : null,
+            due_date: finalDue,
+            due_time: finalDue && time ? time : null,
             // Do kalendáře jen společný úkol s termínem.
-            in_calendar: inCalendar && !!due && visibility === 'shared',
+            in_calendar: inCalendar && !!finalDue && visibility === 'shared',
             priority,
             visibility,
             assignee_id: visibility === 'private' ? null : assignee || null,
             recurrence: recurrence || null,
-            horizon,
+            horizon: finalHorizon,
             is_work: isWork,
             // Mimo „Dnes“ nedává smysl hvězda Top 3.
             ...(horizon !== 'today' ? { top3_on: null } : {}),
@@ -206,15 +212,10 @@ function TaskForm({ task, onDone }: { task: Task; onDone: () => void }) {
         </div>
       </div>
 
-      <SelectField label="Opakování" value={recurrence} onChange={(e) => setRecurrence(e.target.value)}>
-        <option value="">Neopakuje se</option>
-        {Object.entries(RECURRENCE_LABEL).map(([k, v]) => (
-          <option key={k} value={k}>
-            {v}
-          </option>
-        ))}
-      </SelectField>
-      {recurrence && <p className="-mt-2 text-sm text-neutral-500">Po odškrtnutí se založí další výskyt.</p>}
+      <div>
+        <span className="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-300">Opakování</span>
+        <RecurrencePicker value={recurrence} onChange={setRecurrence} />
+      </div>
 
       <div>
         <span className="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-300">Priorita</span>

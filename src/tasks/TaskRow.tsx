@@ -5,6 +5,7 @@ import { useDisplay } from '../display/DisplayProvider'
 import { useHousehold } from '../household/HouseholdProvider'
 import { daysLeft, todayIso } from '../stock/expiry'
 import { displayPatch, dueLabel, movePatch, onDisplayToday, taskBucket, timeLabel, type Horizon } from './dates'
+import { parseRule, ruleLabel } from './recurrence'
 import { useTasks, type Task } from './TasksProvider'
 
 /** Kam úkol posunout jedním ťuknutím: Dnes ↔ Týden, Dlouhodobé → Týden. */
@@ -140,7 +141,12 @@ export function TaskRow({
             {task.in_calendar && !done && (
               <CalendarCheck className="size-3.5 text-sky-600 dark:text-sky-400" aria-label="V kalendáři na displeji" />
             )}
-            {task.recurrence && <Repeat className="size-3.5" aria-label="Opakuje se" />}
+            {task.recurrence && (
+              <span className="inline-flex items-center gap-0.5 whitespace-nowrap">
+                <Repeat className="size-3.5" aria-hidden />
+                {ruleLabel(parseRule(task.recurrence))}
+              </span>
+            )}
             {task.notes && <span className="truncate">{task.notes.split('\n')[0]}</span>}
         </span>
       </button>
