@@ -1,20 +1,25 @@
 import { Link } from 'react-router'
 import { Card } from '../components/ui'
+import { useHousehold } from '../household/HouseholdProvider'
 import { todayIso } from '../stock/expiry'
 import { HabitRow, DayEntryForm } from './HabitParts'
-import { useHabits } from './HabitsProvider'
-import { dueToday } from './schedule'
+import { useHabits, visibleFor } from './HabitsProvider'
+import { habitSort } from './schedule'
 
-/** Dnes: moje návyky na dnešek, odškrtnutí jedním ťuknutím. */
+/** Dnes: dnešní výskyty (moje osobní + rutiny), odškrtnutí jedním ťuknutím. */
 export function HabitsTodayCard() {
-  const { habits, loading } = useHabits()
-  const list = dueToday(habits, todayIso())
+  const { habits, occOn, loading } = useHabits()
+  const { me } = useHousehold()
+  const today = todayIso()
+  const list = habits
+    .filter((h) => h.status === 'active' && visibleFor(h, me?.user_id) && occOn(h.id, today))
+    .sort(habitSort)
   return (
-    <Card title="Moje návyky">
+    <Card title="Návyky na dnes">
       {list.length === 0 ? (
         <Link to="/planovac/navyky" className="block text-neutral-500">
           {loading ? 'Načítám…' : habits.length ? 'Na dnes nic naplánovaného.' : 'Zatím žádné návyky.'}{' '}
-          <span className="font-medium text-brand-700 dark:text-brand-500">{habits.length ? 'Návyky →' : 'Založit sport →'}</span>
+          <span className="font-medium text-brand-700 dark:text-brand-500">{habits.length ? 'Návyky →' : 'Založit návyk →'}</span>
         </Link>
       ) : (
         <ul className="-my-1 divide-y divide-neutral-100 dark:divide-neutral-800">

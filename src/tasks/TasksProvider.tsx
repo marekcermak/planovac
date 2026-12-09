@@ -106,7 +106,8 @@ export function TasksProvider({ children }: { children: ReactNode }) {
     const byUrgency = (a: Task, b: Task) =>
       b.priority - a.priority || (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999') || a.created_at.localeCompare(b.created_at)
     const pinned = open.filter((t) => t.top3_on === today).sort(byUrgency)
-    const due = open.filter((t) => t.top3_on !== today && taskBucket(t, today) === 'today').sort(byUrgency)
+    // Úkoly z návyků Top 3 automaticky nedoplňují (jdou ručně hvězdou).
+    const due = open.filter((t) => t.top3_on !== today && !t.habit_id && taskBucket(t, today) === 'today').sort(byUrgency)
     const top3 = [...pinned, ...due].slice(0, 3)
 
     return {

@@ -36,8 +36,8 @@ begin
   insert into public.tasks (household_id, title, due_date, visibility) values (v_hh, 'Vynést koš', public.today_prague(), 'shared');
   insert into public.tasks (household_id, title, due_date, visibility)
     values (v_hh, 'Kino s Markétou', public.today_prague() + 1, 'shared');
-  -- Návyk na displej nepatří vůbec.
-  insert into public.habits (household_id, name, show_on_display) values (v_hh, 'Tajný návyk', true) returning id into v_habit;
+  -- Osobní návyk na displej nepatří vůbec (ani jeho úkol na dnes).
+  insert into public.habits (household_id, name) values (v_hh, 'Tajný návyk') returning id into v_habit;
   insert into public.habit_logs (habit_id) values (v_habit);
   insert into public.display_pins (household_id, text, slot) values (v_hh, 'Zavolat babičce', 1);
   insert into public.shopping_items (household_id, text) values (v_hh, 'mléko');

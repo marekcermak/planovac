@@ -426,55 +426,141 @@ export type Database = {
           },
         ]
       }
-      habits: {
+      habit_occurrences: {
         Row: {
-          activity_types: string[]
-          archived: boolean
+          completed_at: string | null
+          completed_by: string | null
           created_at: string
-          days: number[]
+          date: string
+          habit_id: string
           household_id: string
-          icon: string
           id: string
-          kind: string
-          name: string
-          owner_id: string
-          per_week: number | null
-          schedule: string
-          show_on_display: boolean
-          sort: number
+          status: string
+          task_id: string | null
         }
         ComputedFields: never
         Insert: {
-          activity_types?: string[]
-          archived?: boolean
+          completed_at?: string | null
+          completed_by?: string | null
           created_at?: string
-          days?: number[]
+          date: string
+          habit_id: string
+          household_id: string
+          id?: string
+          status?: string
+          task_id?: string | null
+        }
+        Update: {
+          completed_at?: string | null
+          completed_by?: string | null
+          created_at?: string
+          date?: string
+          habit_id?: string
+          household_id?: string
+          id?: string
+          status?: string
+          task_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "habit_occurrences_habit_id_fkey"
+            columns: ["habit_id"]
+            isOneToOne: false
+            referencedRelation: "habits"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "habit_occurrences_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "habit_occurrences_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      habits: {
+        Row: {
+          active_from: string
+          activity_types: string[]
+          anchor_date: string
+          bundle: string | null
+          created_at: string
+          cue: string | null
+          day_part: string | null
+          every_n: number | null
+          household_id: string
+          icon: string
+          id: string
+          identity: string | null
+          kind: string
+          make_tasks: boolean
+          min_version: string | null
+          name: string
+          owner_id: string
+          paused_until: string | null
+          schedule_type: string
+          sort: number
+          stack_after: string | null
+          status: string
+          weekdays: number[]
+        }
+        ComputedFields: never
+        Insert: {
+          active_from?: string
+          activity_types?: string[]
+          anchor_date?: string
+          bundle?: string | null
+          created_at?: string
+          cue?: string | null
+          day_part?: string | null
+          every_n?: number | null
           household_id: string
           icon?: string
           id?: string
+          identity?: string | null
           kind?: string
+          make_tasks?: boolean
+          min_version?: string | null
           name: string
           owner_id?: string
-          per_week?: number | null
-          schedule?: string
-          show_on_display?: boolean
+          paused_until?: string | null
+          schedule_type?: string
           sort?: number
+          stack_after?: string | null
+          status?: string
+          weekdays?: number[]
         }
         Update: {
+          active_from?: string
           activity_types?: string[]
-          archived?: boolean
+          anchor_date?: string
+          bundle?: string | null
           created_at?: string
-          days?: number[]
+          cue?: string | null
+          day_part?: string | null
+          every_n?: number | null
           household_id?: string
           icon?: string
           id?: string
+          identity?: string | null
           kind?: string
+          make_tasks?: boolean
+          min_version?: string | null
           name?: string
           owner_id?: string
-          per_week?: number | null
-          schedule?: string
-          show_on_display?: boolean
+          paused_until?: string | null
+          schedule_type?: string
           sort?: number
+          stack_after?: string | null
+          status?: string
+          weekdays?: number[]
         }
         Relationships: [
           {
@@ -1459,6 +1545,8 @@ export type Database = {
           done_by: string | null
           due_date: string | null
           due_time: string | null
+          habit_date: string | null
+          habit_id: string | null
           horizon: string
           household_id: string
           id: string
@@ -1483,6 +1571,8 @@ export type Database = {
           done_by?: string | null
           due_date?: string | null
           due_time?: string | null
+          habit_date?: string | null
+          habit_id?: string | null
           horizon?: string
           household_id: string
           id?: string
@@ -1506,6 +1596,8 @@ export type Database = {
           done_by?: string | null
           due_date?: string | null
           due_time?: string | null
+          habit_date?: string | null
+          habit_id?: string | null
           horizon?: string
           household_id?: string
           id?: string
@@ -1522,6 +1614,13 @@ export type Database = {
           visibility?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "tasks_habit_id_fkey"
+            columns: ["habit_id"]
+            isOneToOne: false
+            referencedRelation: "habits"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "tasks_household_id_assignee_id_fkey"
             columns: ["household_id", "assignee_id"]
@@ -1599,6 +1698,10 @@ export type Database = {
       _display_todo: { Args: { p_household_id: string }; Returns: string }
       _display_values: { Args: { p_household_id: string }; Returns: Json }
       _display_values_base: { Args: { p_household_id: string }; Returns: Json }
+      _habit_ensure: {
+        Args: { p_habit_id: string; p_today?: string }
+        Returns: undefined
+      }
       _push_display: { Args: { p_household_id: string }; Returns: boolean }
       _run_display_feed: { Args: { p_job: string }; Returns: number }
       _stock_item_for_update: {
@@ -1710,6 +1813,21 @@ export type Database = {
           status: string
         }[]
       }
+      habit_due_on: {
+        Args: {
+          d: string
+          h: Omit<
+            Database["public"]["Tables"]["habits"]["Row"],
+            Database["public"]["Tables"]["habits"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
+      habit_mark: {
+        Args: { p_date: string; p_habit_id: string; p_status: string }
+        Returns: undefined
+      }
+      habits_roll: { Args: { p_household_id?: string }; Returns: undefined }
       is_household_admin: { Args: { p_household_id: string }; Returns: boolean }
       is_household_member: {
         Args: { p_household_id: string }

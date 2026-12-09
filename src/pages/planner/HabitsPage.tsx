@@ -1,94 +1,116 @@
-import { ChevronLeft, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ChevronLeft, Pencil, Plus } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { useToast } from '../../components/Toast'
 import { Button, Card, Chip, ErrorText } from '../../components/ui'
-import { HabitFormSheet, SPORT_TEMPLATE } from '../../habits/HabitForm'
-import { Heatmap, HabitRow } from '../../habits/HabitParts'
-import { useHabits, type HabitLog } from '../../habits/HabitsProvider'
-import { doneDates, scheduleText, streak, streakText } from '../../habits/schedule'
-import { todayIso } from '../../stock/expiry'
+import { useHousehold } from '../../household/HouseholdProvider'
+import { Heatmap, HabitRow, RestartCard } from '../../habits/HabitParts'
+import { useHabits, visibleFor, type Habit } from '../../habits/HabitsProvider'
+import { HabitWizardSheet } from '../../habits/HabitWizard'
+import { DAY_PARTS, habitSort, habitStats, needsRestart, pct, scheduleText } from '../../habits/schedule'
+import { addDays, todayIso } from '../../stock/expiry'
 
-/** Plánovač → Návyky: dnešní odškrtávání + kalendář plnění každého návyku. Jen moje (soukromé). */
+const dateFmt = new Intl.DateTimeFormat('cs-CZ', { day: 'numeric', month: 'numeric', timeZone: 'UTC' })
+const fmt = (iso: string) => dateFmt.format(new Date(`${iso}T12:00:00Z`))
+
+/** Plánovač → Návyky: moje osobní + domácí rutiny, dnešní stav a X z 30; zásobník a pozastavené. */
 export function HabitsPage() {
   const { habits, loading, error } = useHabits()
-  const [form, setForm] = useState<null | 'new' | 'sport'>(null)
+  const { me } = useHousehold()
+  const [wizard, setWizard] = useState(false)
   const [showArchived, setShowArchived] = useState(false)
-  const active = habits.filter((h) => !h.archived)
-  const archived = habits.filter((h) => h.archived)
+  const mine = habits.filter((h) => visibleFor(h, me?.user_id))
+  const active = mine.filter((h) => h.status === 'active').sort(habitSort)
+  const backlog = mine.filter((h) => h.status === 'paused' && !h.paused_until)
+  const paused = mine.filter((h) => h.status === 'paused' && h.paused_until)
+  const archived = mine.filter((h) => h.status === 'archived')
+  const personal = active.filter((h) => h.kind === 'osobni')
+  const routines = active.filter((h) => h.kind === 'rutina')
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-neutral-500">Návyky vidíš jen ty.</p>
       <ErrorText>{error}</ErrorText>
 
       {active.length === 0 && !loading ? (
         <Card>
           <p className="mb-3 text-neutral-600 dark:text-neutral-400">
-            Zatím žádné návyky. Začni sportem – zapíšeš druh a poznámku, datum se doplní samo.
+            Zatím žádné návyky. Začni jedním malým – průvodce ti pomůže ho naplánovat podle Atomových návyků.
           </p>
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={() => setForm('sport')}>🏃 Založit Sport</Button>
-            <Button variant="secondary" onClick={() => setForm('new')}>
-              <Plus className="size-5" /> Jiný návyk
-            </Button>
-          </div>
+          <Button onClick={() => setWizard(true)}>
+            <Plus className="size-5" /> Nový návyk
+          </Button>
         </Card>
       ) : (
         <>
-          {active.map((h) => (
-            <Card key={h.id}>
-              <ul className="-mt-1 mb-3">
-                <HabitRow habit={h} />
+          {personal.length > 0 && (
+            <Card title="Moje návyky">
+              <ul className="-my-1 divide-y divide-neutral-100 dark:divide-neutral-800">
+                {personal.map((h) => (
+                  <HabitRow key={h.id} habit={h} />
+                ))}
               </ul>
-              <Heatmap habit={h} />
             </Card>
-          ))}
-          <Button variant="secondary" onClick={() => setForm('new')}>
+          )}
+          {routines.length > 0 && (
+            <Card title="Domácí rutiny">
+              <ul className="-my-1 divide-y divide-neutral-100 dark:divide-neutral-800">
+                {routines.map((h) => (
+                  <HabitRow key={h.id} habit={h} />
+                ))}
+              </ul>
+            </Card>
+          )}
+          <p className="text-sm text-neutral-500">Osobní návyky vidíš jen ty, rutiny celá domácnost.</p>
+          <Button variant="secondary" onClick={() => setWizard(true)}>
             <Plus className="size-5" /> Nový návyk
           </Button>
         </>
       )}
+
+      <MiniList title="Chci časem" hint="Zásobník – spustíš, až rozjeté návyky drží." list={backlog} />
+      <MiniList title="Pozastavené" list={paused} suffix={(h) => `do ${fmt(h.paused_until!)}`} />
 
       {archived.length > 0 && (
         <div>
           <Chip active={showArchived} onClick={() => setShowArchived((v) => !v)}>
             Archiv ({archived.length})
           </Chip>
-          {showArchived && (
-            <ul className="mt-2 space-y-1">
-              {archived.map((h) => (
-                <li key={h.id}>
-                  <Link to={`/planovac/navyky/${h.id}`} className="block rounded-xl px-3 py-2 hover:bg-neutral-100 dark:hover:bg-neutral-800">
-                    {h.icon} {h.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
+          {showArchived && <MiniList list={archived} />}
         </div>
       )}
 
-      <HabitFormSheet
-        open={form !== null}
-        habit={null}
-        template={form === 'sport' ? SPORT_TEMPLATE : undefined}
-        onClose={() => setForm(null)}
-      />
+      <HabitWizardSheet open={wizard} habit={null} onClose={() => setWizard(false)} />
     </div>
   )
 }
 
-const monthFmt = new Intl.DateTimeFormat('cs-CZ', { month: 'long', year: 'numeric', timeZone: 'UTC' })
-const dayFmt = new Intl.DateTimeFormat('cs-CZ', { weekday: 'short', day: 'numeric', month: 'numeric', timeZone: 'UTC' })
-const asDate = (iso: string) => new Date(`${iso}T12:00:00Z`)
+function MiniList({ title, hint, list, suffix }: { title?: string; hint?: string; list: Habit[]; suffix?: (h: Habit) => string }) {
+  if (!list.length) return null
+  return (
+    <section>
+      {title && <h3 className="mb-1 font-semibold">{title}</h3>}
+      {hint && <p className="mb-1 text-sm text-neutral-500">{hint}</p>}
+      <ul className="space-y-1">
+        {list.map((h) => (
+          <li key={h.id}>
+            <Link to={`/planovac/navyky/${h.id}`} className="flex rounded-xl px-3 py-2 hover:bg-neutral-100 dark:hover:bg-neutral-800">
+              <span className="flex-1">
+                {h.icon} {h.name}
+              </span>
+              <span className="text-sm text-neutral-500">{suffix ? suffix(h) : scheduleText(h)}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
 
-/** Detail návyku: statistika, kalendář a celá historie zápisů s poznámkami (k čemu se vracet). */
+/** Detail návyku: statistika X z 7 / 30, minimum, „nevynechal dvakrát“, hlasy pro identitu, mřížka 8 týdnů. */
 export function HabitDetailPage() {
   const { id } = useParams()
-  const { habits, logsOf, removeLog, loading } = useHabits()
-  const toast = useToast()
-  const [editing, setEditing] = useState(false)
+  const { habits, occOf, loading } = useHabits()
+  const [edit, setEdit] = useState<number | null>(null)
   const habit = habits.find((h) => h.id === id)
 
   if (!habit) {
@@ -100,24 +122,24 @@ export function HabitDetailPage() {
     )
   }
 
-  const logs = logsOf(habit.id)
   const today = todayIso()
-  const month = today.slice(0, 7)
-  const dates = doneDates(logs)
-  const s = streak(habit, dates, today)
-  const thisMonth = logs.filter((l) => l.date.startsWith(month))
-  const year = logs.filter((l) => l.date.startsWith(today.slice(0, 4)))
+  const occ = occOf(habit.id)
+  const s = habitStats(occ, today)
+  const plan = [
+    habit.kind === 'rutina' ? '🏠 domácí rutina' : 'osobní',
+    scheduleText(habit),
+    habit.day_part ? DAY_PARTS.find(([p]) => p === habit.day_part)?.[1].toLowerCase() : null,
+    habit.status === 'paused' ? (habit.paused_until ? `pozastaveno do ${fmt(habit.paused_until)}` : 'v zásobníku') : null,
+    habit.status === 'archived' ? 'archivováno' : null,
+  ].filter(Boolean)
 
-  // Rozpad podle druhu (tento měsíc a letos).
-  const breakdown = (list: HabitLog[]) => {
-    const m = new Map<string, number>()
-    for (const l of list) m.set(l.activity_type ?? 'bez druhu', (m.get(l.activity_type ?? 'bez druhu') ?? 0) + 1)
-    return [...m.entries()].sort((a, b) => b[1] - a[1])
-  }
-
-  // Historie po měsících.
-  const byMonth = new Map<string, HabitLog[]>()
-  for (const l of logs) byMonth.set(l.date.slice(0, 7), [...(byMonth.get(l.date.slice(0, 7)) ?? []), l])
+  const laws: [string, string | null][] = [
+    ['Kdy a kde', habit.cue],
+    ['Navážu na', habit.stack_after],
+    ['Zpříjemní mi to', habit.bundle],
+    ['2minutová verze', habit.min_version],
+    ['Kým se stávám', habit.identity],
+  ]
 
   return (
     <div className="space-y-4">
@@ -125,13 +147,10 @@ export function HabitDetailPage() {
       <div className="flex items-start gap-3">
         <h2 className="flex-1 text-xl font-bold">
           {habit.icon} {habit.name}
-          <span className="block text-sm font-normal text-neutral-500">
-            {scheduleText(habit)}
-            {habit.archived && ' · archivováno'}
-          </span>
+          <span className="block text-sm font-normal text-neutral-500">{plan.join(' · ')}</span>
         </h2>
         <button
-          onClick={() => setEditing(true)}
+          onClick={() => setEdit(0)}
           aria-label="Upravit návyk"
           className="flex size-11 items-center justify-center rounded-full ring-1 ring-neutral-300 dark:ring-neutral-700"
         >
@@ -139,7 +158,9 @@ export function HabitDetailPage() {
         </button>
       </div>
 
-      {!habit.archived && (
+      {habit.status === 'active' && needsRestart(occ, today) && <RestartCard habit={habit} onShrink={() => setEdit(4)} />}
+
+      {habit.status === 'active' && (
         <Card>
           <ul className="-my-1">
             <HabitRow habit={habit} link={false} />
@@ -147,78 +168,114 @@ export function HabitDetailPage() {
         </Card>
       )}
 
-      <div className="grid grid-cols-3 gap-2">
-        <Stat value={streakText(s)} label="série" />
-        <Stat value={String(thisMonth.length)} label="tento měsíc" />
-        <Stat value={String(year.length)} label="letos" />
+      <div className="grid grid-cols-2 gap-2">
+        <Stat value={`${s.x30} z ${s.y30}`} label={`za 30 dní · ${pct(s.x30, s.y30)} %`} big />
+        <Stat value={`${s.x7} z ${s.y7}`} label={`za 7 dní · ${pct(s.x7, s.y7)} %`} />
       </div>
+      <div className="grid grid-cols-3 gap-2">
+        <Stat value={String(s.min30)} label="z toho minimum" />
+        <Stat value={s.misses ? `${s.recovered}/${s.misses}` : '–'} label="nevynechal(a) dvakrát" />
+        <Stat value={String(s.streak)} label="série" />
+      </div>
+      {habit.identity && (
+        <p className="rounded-2xl bg-brand-50 p-3 text-center font-medium text-brand-800 dark:bg-brand-800/30 dark:text-brand-100">
+          {s.x30} {s.x30 === 1 ? 'hlas' : s.x30 >= 2 && s.x30 <= 4 ? 'hlasy' : 'hlasů'} pro: {habit.identity}
+        </p>
+      )}
 
       <Card>
-        <Heatmap habit={habit} weeks={26} />
+        <Heatmap habit={habit} weeks={8} />
       </Card>
 
-      {habit.kind === 'activity' && year.length > 0 && (
-        <Card title="Podle druhu">
-          <table className="w-full text-sm">
-            <thead className="text-neutral-500">
-              <tr>
-                <th className="py-1 text-left font-normal">Druh</th>
-                <th className="py-1 text-right font-normal">Tento měsíc</th>
-                <th className="py-1 text-right font-normal">Letos</th>
-              </tr>
-            </thead>
-            <tbody>
-              {breakdown(year).map(([t, n]) => (
-                <tr key={t} className="border-t border-neutral-100 dark:border-neutral-800">
-                  <td className="py-1.5">{t}</td>
-                  <td className="py-1.5 text-right tabular-nums">{breakdown(thisMonth).find(([x]) => x === t)?.[1] ?? 0}</td>
-                  <td className="py-1.5 text-right tabular-nums">{n}</td>
-                </tr>
+      {laws.some(([, v]) => v) && (
+        <Card>
+          <dl className="space-y-2">
+            {laws
+              .filter(([, v]) => v)
+              .map(([k, v]) => (
+                <div key={k}>
+                  <dt className="text-sm text-neutral-500">{k}</dt>
+                  <dd>{v}</dd>
+                </div>
               ))}
-            </tbody>
-          </table>
+          </dl>
         </Card>
       )}
 
-      <section>
-        <h3 className="mb-2 font-semibold">Historie</h3>
-        {logs.length === 0 && <p className="text-neutral-500">Zatím žádné zápisy.</p>}
-        {[...byMonth.entries()].map(([m, list]) => (
-          <div key={m} className="mb-4">
-            <h4 className="mb-1 text-sm font-semibold text-neutral-500 first-letter:uppercase">
-              {monthFmt.format(asDate(`${m}-01`))} · {list.length}×
-            </h4>
-            <ul className="divide-y divide-neutral-100 overflow-hidden rounded-2xl bg-white ring-1 ring-neutral-200 dark:divide-neutral-800 dark:bg-neutral-900 dark:ring-neutral-800">
-              {list.map((l) => (
-                <li key={l.id} className="flex items-start gap-3 px-3 py-2">
-                  <span className="w-20 shrink-0 pt-0.5 text-sm text-neutral-500">{dayFmt.format(asDate(l.date))}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-medium">{l.activity_type ?? '✓'}</span>
-                    {l.note && <span className="block text-sm whitespace-pre-line text-neutral-600 dark:text-neutral-400">{l.note}</span>}
-                  </span>
-                  <button
-                    aria-label="Smazat zápis"
-                    onClick={() => void removeLog(l.id).catch((e: Error) => toast(e.message, 'error'))}
-                    className="flex size-9 shrink-0 items-center justify-center rounded-full text-neutral-400 hover:text-red-600"
-                  >
-                    <Trash2 className="size-4" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </section>
+      <StatusActions habit={habit} />
 
-      <HabitFormSheet open={editing} habit={habit} onClose={() => setEditing(false)} />
+      <HabitWizardSheet open={edit !== null} habit={habit} step={edit ?? 0} onClose={() => setEdit(null)} />
     </div>
   )
 }
 
-function Stat({ value, label }: { value: string; label: string }) {
+/** Pozastavit / zásobník / spustit / archivovat / smazat. */
+function StatusActions({ habit }: { habit: Habit }) {
+  const { updateHabit, removeHabit } = useHabits()
+  const toast = useToast()
+  const navigate = useNavigate()
+  const today = todayIso()
+  const [until, setUntil] = useState(addDays(today, 7))
+  const [confirm, setConfirm] = useState(false)
+  const act = (patch: Parameters<typeof updateHabit>[1], msg: string) =>
+    void updateHabit(habit.id, patch)
+      .then(() => toast(msg))
+      .catch((e: Error) => toast(e.message, 'error'))
+
+  return (
+    <section className="space-y-3">
+      {habit.status === 'active' ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="secondary" onClick={() => act({ status: 'paused', paused_until: until }, 'Pozastaveno')}>
+            Pozastavit do
+          </Button>
+          <input
+            type="date"
+            aria-label="Pozastavit do"
+            value={until}
+            min={today}
+            onChange={(e) => setUntil(e.target.value)}
+            className="min-h-11 rounded-xl border border-neutral-300 bg-white px-2 dark:border-neutral-700 dark:bg-neutral-900"
+          />
+          <Button variant="ghost" onClick={() => act({ status: 'paused', paused_until: null }, 'Přesunuto do „Chci časem“')}>
+            Do zásobníku
+          </Button>
+        </div>
+      ) : (
+        <Button onClick={() => act({ status: 'active' }, 'Návyk běží')}>{habit.status === 'paused' && !habit.paused_until ? 'Spustit' : 'Obnovit'}</Button>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {habit.status !== 'archived' && (
+          <Button variant="secondary" onClick={() => act({ status: 'archived' }, 'Archivováno')}>
+            Archivovat
+          </Button>
+        )}
+        {confirm ? (
+          <Button
+            variant="danger"
+            onClick={() =>
+              void removeHabit(habit.id)
+                .then(() => navigate('/planovac/navyky', { replace: true }))
+                .catch((e: Error) => toast(e.message, 'error'))
+            }
+          >
+            Smazat i s historií
+          </Button>
+        ) : (
+          <Button variant="danger" onClick={() => setConfirm(true)}>
+            Smazat
+          </Button>
+        )}
+      </div>
+      <p className="text-sm text-neutral-500">Pozastavený ani archivovaný návyk netvoří úkoly; historie zůstane.</p>
+    </section>
+  )
+}
+
+function Stat({ value, label, big = false }: { value: string; label: string; big?: boolean }) {
   return (
     <div className="rounded-2xl bg-white p-3 text-center ring-1 ring-neutral-200 dark:bg-neutral-900 dark:ring-neutral-800">
-      <div className="text-xl font-bold tabular-nums">{value}</div>
+      <div className={`${big ? 'text-2xl' : 'text-xl'} font-bold tabular-nums`}>{value}</div>
       <div className="text-xs text-neutral-500">{label}</div>
     </div>
   )

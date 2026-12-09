@@ -3,6 +3,9 @@ import { useToast } from '../components/Toast'
 import { Avatar } from '../components/ui'
 import { useDisplay } from '../display/DisplayProvider'
 import { useHousehold } from '../household/HouseholdProvider'
+import { ImportantNote } from '../habits/HabitParts'
+import { useHabits } from '../habits/HabitsProvider'
+import { isImportant, voteText } from '../habits/schedule'
 import { daysLeft, todayIso } from '../stock/expiry'
 import { displayPatch, dueLabel, movePatch, onDisplayToday, taskBucket, timeLabel, type Horizon } from './dates'
 import { parseRule, ruleLabel } from './recurrence'
@@ -43,6 +46,9 @@ export function TaskRow({
 }) {
   const { setDone, update, top3 } = useTasks()
   const { members } = useHousehold()
+  const { habits, occOf } = useHabits()
+  const habit = task.habit_id ? habits.find((h) => h.id === task.habit_id) : undefined
+  const important = !!habit && !task.done_at && task.habit_date === todayIso() && isImportant(occOf(habit.id), task.habit_date)
   const display = useDisplay()
   const toast = useToast()
   const done = !!task.done_at
@@ -64,7 +70,15 @@ export function TaskRow({
   const move = showMove && !done ? MOVE[taskBucket(task, today)] : null
   const onDisplay = onDisplayToday(task, today)
   // „Na displej – dnes“ v sekci Dnes (a u úkolu, který už na displeji je).
-  const showDisplay = display.enabled && !done && showMove && (onDisplay || taskBucket(task, today) === 'today')
+  // Úkol z návyku na displej nejde (SPEC-navyky 1.3).
+  const showDisplay = display.enabled && !done && showMove && !task.habit_id && (onDisplay || taskBucket(task, today) === 'today')
+  function toggleDone() {
+    void setDone(task, !done)
+      .then(() => {
+        if (!done && habit) toast(voteText(habit))
+      })
+      .catch((e: Error) => toast(e.message, 'error'))
+  }
   function toggleDisplay() {
     void update(task.id, displayPatch(!onDisplay)).catch((e: Error) => toast(e.message, 'error'))
   }
@@ -90,7 +104,7 @@ export function TaskRow({
     >
       <button
         aria-label={done ? `Vrátit: ${task.title}` : `Hotovo: ${task.title}`}
-        onClick={() => void setDone(task, !done).catch((e: Error) => toast(e.message, 'error'))}
+        onClick={toggleDone}
         className="group flex size-13 shrink-0 items-center justify-center"
       >
         <span
@@ -147,8 +161,14 @@ export function TaskRow({
                 {ruleLabel(parseRule(task.recurrence))}
               </span>
             )}
+            {habit && (
+              <span className="whitespace-nowrap" title="Úkol z návyku">
+                {habit.icon} návyk
+              </span>
+            )}
             {task.notes && <span className="truncate">{task.notes.split('\n')[0]}</span>}
         </span>
+        {important && habit && <ImportantNote habit={habit} />}
       </button>
       {assignee && (
         <span className="shrink-0 pr-1" title={assignee.display_name}>

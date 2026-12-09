@@ -7,7 +7,7 @@ Domácí PWA pro správu potravin (lednice, mrazák, spíž), kuchařku, plánov
 - UI česky, časová zóna Europe/Prague, mobile-first, ale responzivní i pro PC (SPEC kap. 5.1).
 - Aplikace musí fungovat bez AI. Claude API jen přes Edge Function `ai`, za přepínačem `ai_enabled`, s limitem útraty.
 - Tajné klíče jen v Supabase secrets, nikdy ve frontendu ani v gitu.
-- Soukromá data (nálady, návyky, rituály, soukromé úkoly) chrání RLS.
+- Soukromá data (nálady, osobní návyky, soukromé úkoly) chrání RLS. Domácí rutiny jsou společné.
 - Schéma měň jen migracemi v `supabase/migrations`.
 - Pracuj po fázích ze SPEC kap. 10. Na začátku fáze navrhni plán, na konci shrň stav a commitni.
 
@@ -32,7 +32,7 @@ Domácí PWA pro správu potravin (lednice, mrazák, spíž), kuchařku, plánov
 - Fáze 3 hotová (ověřeno 2026-11-06): sken (BarcodeDetector / @zxing/browser, ruční zadání),
   Edge Function `off-lookup` (nasazená, cache `off_cache`), předvyplnění produktu + odhad kategorie,
   přiřazení kódu k existujícímu produktu, přehled na Dnes (prošlé/dnes/brzy/otevřené → filtr Skladu).
-  Push notifikace NE – uživatel je nechce, vše jen v aplikaci (SPEC kap. 6).
+  Push notifikace: původně NE, změna 2026-12-09 – web push přijde ve fázi 3 SPEC-navyky (uzávěrka, ranní plán, review).
 - Fáze 4a hotová (ověřeno 2026-11-06): kuchařka s kapitolami (`src/kitchen/`, `src/pages/kitchen/`), suroviny
   + aliasy (seed ~180) a párování (`kitchen/parse.ts`: parser řádků + kmenové párování), stav mám/prochází/chybí,
   recept z fotky/odkazu/textu, fotky v Storage `recipe-photos`, Edge Functions `recipe-import` (JSON-LD)
@@ -55,7 +55,7 @@ Domácí PWA pro správu potravin (lednice, mrazák, spíž), kuchařku, plánov
   `push-display` každou minutu), Nastavení → Živý obraz (klíč, pole, náhled, Odeslat teď), „📟 Na displej“ (`src/display/`)
   u úkolu, zápisu a položky skladu, karta „Na displeji teď“ na Dnes. Klíč je nastavený, první odeslání 200 OK (2026-11-08).
   Změna 2026-11-08: jídelníček (`meal_plan`, `src/meals/`, Plánovač → Jídlo), displej posílá jídlo + společné úkoly
-  (dnes / týden), návyky NIKDY; úkoly výchozí soukromé. Automatická pole displeje ve výchozím stavu VYPNUTÁ –
+  (dnes / týden), osobní návyky NIKDY (rutiny ano – SPEC-navyky fáze 2); úkoly výchozí soukromé. Automatická pole displeje ve výchozím stavu VYPNUTÁ –
   na displej jde jen to, co uživatel pošle 📟 (i jídlo, s platností do dne jídla). Úkol po termínu červeně,
   Hotové po dnech dokončení s časem + načíst starší. Zbývá fáze 7 (zbytek AI).
 - Fáze 4c (v kódu, čeká na test): `ai` feature `receipt_photo` (nasazeno), `pages/UnpackPage.tsx` „Vybalit nákup“
@@ -114,6 +114,18 @@ Domácí PWA pro správu potravin (lednice, mrazák, spíž), kuchařku, plánov
   fotky v `recipe-photos/{hh}/{recept}/notes/`), `kitchen/RecipeNotes.tsx` na stránce receptu.
   Do DB přidány recepty Jablečný perník (fotka z `import/fotky`), Kváskový chleba, Focaccia (`import/import-recepty-2.sql`).
   Fotky do Storage: `npx supabase --experimental storage cp <soubor> ss:///recipe-photos/<cesta> --remote --yes`.
+- SPEC-navyky (`docs/SPEC-navyky.md`, fáze 1 → 2 → 3 → 4, po každé čekat na pokyn).
+  Fáze 1 (2026-12-09, migrace 20261209200000 nasazena, DB testy `habits_v2.sql` OK, UI čeká na test):
+  `habits` rozšířené (kind osobni/rutina, schedule_type daily/every_n_days/weekdays + every_n/weekdays/anchor_date,
+  day_part, cue, stack_after, bundle, min_version, identity, make_tasks, status active/paused/archived, paused_until,
+  active_from); staré sloupce schedule/days/per_week/archived/kind/show_on_display zrušeny (Sport 3× týdně → obden).
+  `habit_occurrences` (planned/done/done_min/skipped/missed) = zdroj statistiky, mění se jen RPC `habit_mark`.
+  `tasks.habit_id/habit_date` – úkoly z návyků zakládá `_habit_ensure` (trigger po změně návyku + `habits_roll`).
+  Synchronizace úkol ⇄ výskyt jen triggery `tasks_habit_sync` / `habit_occurrences_sync`. Propadlé a přeskočené
+  úkoly z návyků se MAŽOU (historie je ve výskytech). Cron `habits-roll` každou hodinu v :01 UTC (idempotentní),
+  klient volá `habits_roll(hh)` při načtení. UI: `src/habits/` (HabitWizard 7 kroků, HabitParts, schedule.ts
+  statistiky), úkol z návyku v `TaskSheet` = Hotovo / Minimum / Přeskočit, bez displeje a kalendáře, Top 3 ho
+  automaticky nedoplňuje. Zápisy „druh + poznámka“ (habit_logs) zůstaly v DB, UI je už nepoužívá.
 - Edge Functions: `npx supabase functions deploy <name> --use-api --yes` (bez Dockeru).
 - SPEC rozšířen o Deník (fáze 5) a ruční odesílání na displej `display_pins` (fáze 6), `handwriting_notes` (fáze 7).
 - PWA: HTML se načítá NetworkFirst (jinak Safari po odkazu z e-mailu spustilo starou verzi).

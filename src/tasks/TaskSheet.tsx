@@ -6,7 +6,11 @@ import { useHousehold } from '../household/HouseholdProvider'
 import { addDays, todayIso } from '../stock/expiry'
 import { useDisplay } from '../display/DisplayProvider'
 import { PinButton } from '../display/PinButton'
-import { CALENDAR_HINT, displayPatch, HORIZON_LABEL, timeLabel, HORIZONS, onDisplayToday, taskBucket, type Horizon } from './dates'
+import { Link } from 'react-router'
+import { ImportantNote, useMarkHabit } from '../habits/HabitParts'
+import { useHabits, type Habit } from '../habits/HabitsProvider'
+import { isImportant, type OccStatus } from '../habits/schedule'
+import { CALENDAR_HINT, dueLabel, displayPatch, HORIZON_LABEL, timeLabel, HORIZONS, onDisplayToday, taskBucket, type Horizon } from './dates'
 import { alignDue, parseRule } from './recurrence'
 import { RecurrencePicker } from './RecurrencePicker'
 import { useTasks, type Task } from './TasksProvider'
@@ -14,11 +18,85 @@ import { useTasks, type Task } from './TasksProvider'
 /** Detail úkolu – úpravy všech polí. Úkol se bere živě ze stavu (realtime). */
 export function TaskSheet({ taskId, onClose }: { taskId: string | null; onClose: () => void }) {
   const { tasks } = useTasks()
+  const { habits } = useHabits()
   const task = (taskId && tasks.find((t) => t.id === taskId)) || null
+  const habit = task?.habit_id ? habits.find((h) => h.id === task.habit_id) : undefined
   return (
-    <Sheet open={task !== null} onClose={onClose} title="Úkol">
-      {task && <TaskForm key={task.id} task={task} onDone={onClose} />}
+    <Sheet open={task !== null} onClose={onClose} title={habit ? 'Úkol z návyku' : 'Úkol'}>
+      {task && habit && task.habit_date ? (
+        <HabitTaskView key={task.id} task={task} habit={habit} date={task.habit_date} onDone={onClose} />
+      ) : (
+        task && <TaskForm key={task.id} task={task} onDone={onClose} />
+      )}
     </Sheet>
+  )
+}
+
+/**
+ * Úkol z návyku: místo úprav a mazání jen Hotovo / Hotovo – jen minimum / Přeskočit dnes (SPEC-navyky 1.3).
+ * Ukazuje „kdy a kde“ a 2minutovou verzi; na displej ani do kalendáře nejde.
+ */
+function HabitTaskView({ task, habit, date, onDone }: { task: Task; habit: Habit; date: string; onDone: () => void }) {
+  const { occOf } = useHabits()
+  const markHabit = useMarkHabit()
+  const [busy, setBusy] = useState(false)
+  const important = !task.done_at && isImportant(occOf(habit.id), date)
+  const run = (s: OccStatus) => {
+    setBusy(true)
+    void markHabit(habit, date, s).then(() => {
+      setBusy(false)
+      onDone()
+    })
+  }
+  const info: [string, string | null][] = [
+    ['Kdy a kde', habit.cue],
+    ['Navážu na', habit.stack_after],
+    ['2minutová verze', habit.min_version],
+  ]
+  return (
+    <div className="space-y-4">
+      <div>
+        <p className="text-lg font-semibold">
+          {habit.icon} {task.title}
+        </p>
+        <p className="text-sm text-neutral-500">
+          {habit.kind === 'rutina' ? 'Domácí rutina' : 'Osobní návyk'} · {dueLabel(date)}
+        </p>
+        {important && <ImportantNote habit={habit} />}
+      </div>
+      {info.some(([, v]) => v) && (
+        <dl className="space-y-2 rounded-2xl bg-neutral-50 p-3 dark:bg-neutral-800/60">
+          {info
+            .filter(([, v]) => v)
+            .map(([k, v]) => (
+              <div key={k}>
+                <dt className="text-sm text-neutral-500">{k}</dt>
+                <dd>{v}</dd>
+              </div>
+            ))}
+        </dl>
+      )}
+      {task.done_at ? (
+        <Button variant="secondary" className="w-full" disabled={busy} onClick={() => run('planned')}>
+          Vrátit (není hotovo)
+        </Button>
+      ) : (
+        <div className="grid gap-2">
+          <Button disabled={busy} onClick={() => run('done')}>
+            Hotovo
+          </Button>
+          <Button variant="secondary" disabled={busy} onClick={() => run('done_min')}>
+            Hotovo – jen minimum
+          </Button>
+          <Button variant="ghost" disabled={busy} onClick={() => run('skipped')}>
+            Přeskočit dnes
+          </Button>
+        </div>
+      )}
+      <Link to={`/planovac/navyky/${habit.id}`} onClick={onDone} className="block text-sm font-medium text-brand-700 dark:text-brand-500">
+        Návyk a statistika →
+      </Link>
+    </div>
   )
 }
 

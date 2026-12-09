@@ -81,7 +81,7 @@ begin
   insert into public.tasks (household_id, title, visibility, due_date, in_calendar)
     values (v_hh, 'Jít k Romanovi', 'shared', public.today_prague() + 2, true);
   insert into public.tasks (household_id, title, visibility, due_date, due_time, in_calendar, recurrence)
-    values (v_hh, 'Plavání', 'shared', public.today_prague() + 1, '17:30', true, 'weekly');
+    values (v_hh, 'Plavání', 'shared', public.today_prague() + 1, '17:30', true, 'w:1');
   insert into public.tasks (household_id, title, visibility, due_date, in_calendar)
     values (v_hh, 'Soukromé', 'private', public.today_prague() + 1, true);
   insert into public.tasks (household_id, title, visibility, due_date)

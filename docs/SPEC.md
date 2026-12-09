@@ -18,7 +18,7 @@ Jedna mobilní webová aplikace (PWA), která:
 - **Frontend:** Vite + React + TypeScript + Tailwind, `vite-plugin-pwa` (instalace na plochu, offline čtení posledních dat).
 - **Backend:** Supabase – Postgres, Auth (přihlášení magic linkem e-mailem), Row Level Security, Storage (fotky), Realtime (živá synchronizace mezi telefony), Edge Functions (Deno), `pg_cron` + `pg_net` pro plánované úlohy.
 - **Hosting frontendu:** Vercel (napojení na GitHub repo, auto-deploy z `main`).
-- **Notifikace:** žádné push notifikace (viz kap. 6), přehled je jen v aplikaci.
+- **Notifikace:** web push v PWA (změna 2026-12-09, docs/SPEC-navyky.md kap. 4): večerní uzávěrka, ranní plán, týdenní review; per uživatel, vypínatelné. Jinak přehled v aplikaci (kap. 6).
 - **Čárové kódy:** nativní `BarcodeDetector`, kde je k dispozici, jinak knihovna `@zxing/browser`. Data produktu z Open Food Facts (`https://world.openfoodfacts.org/api/v2/product/{kod}.json`), volat přes Edge Function a cachovat do vlastní tabulky.
 - Žádné tajné klíče ve frontendu. Klient smí znát jen Supabase URL a anon key. Klíče pro Živý obraz a Claude API žijí jen v Supabase secrets.
 
@@ -26,7 +26,7 @@ Jedna mobilní webová aplikace (PWA), která:
 
 - `households` + `household_members` (user_id, household_id, display_name, barva).
 - Sdílené v rámci domácnosti: zásoby, produkty, lokace, kuchařka, nákupní seznam, sdílené úkoly.
-- **Soukromé** (vidí jen vlastník, vynuceno RLS, ne jen v UI): nálady, návyky, rituály, soukromé úkoly.
+- **Soukromé** (vidí jen vlastník, vynuceno RLS, ne jen v UI): nálady, osobní návyky, soukromé úkoly. Domácí rutiny (návyky typu rutina) jsou společné pro domácnost (docs/SPEC-navyky.md).
 - Každá tabulka má RLS politiky. Napiš k nim testy (alespoň SQL skript, který ověří, že druhý člen domácnosti nevidí cizí náladu).
 
 ## 4. Datový model (návrh, upravit dle potřeby)
@@ -135,9 +135,9 @@ Stejná aplikace a URL, responzivní rozložení od šířky ~1024 px:
 - Instalovatelné jako PWA i v Chrome/Edge na PC (vlastní okno).
 - Skener čárových kódů na PC přes webkameru, ale UI má nabízet hlavně ruční zadání kódu.
 
-## 6. Přehled v aplikaci (bez notifikací)
+## 6. Přehled v aplikaci (+ push notifikace od 2026-12)
 
-- **Žádné push notifikace do telefonu** (rozhodnutí uživatele 2026-11-05). Vše, co by připomínala notifikace, je vidět po otevření aplikace.
+- ~~Žádné push notifikace~~ (rozhodnutí 2026-11-05) **změněno 2026-12-09**: web push (VAPID) pro večerní uzávěrku, ranní plán a týdenní review – viz docs/SPEC-navyky.md kap. 4. Ostatní připomínky zůstávají jen v aplikaci.
 - Obrazovka Dnes nahoře ukazuje přehled: kolik položek je prošlých, prochází dnes, prochází do expiry_warn_days a kolik je otevřených. Ťuknutím se otevře Sklad s odpovídajícím filtrem. Pod tím „Zachraň dnes“.
 - Ve fázi 5 přibude na Dnes stejným způsobem: nesplněné návyky a rituály, večer výzva k zápisu nálady.
 
@@ -150,7 +150,7 @@ Stejná aplikace a URL, responzivní rozložení od šířky ~1024 px:
 > v Nastavení → Živý obraz (tabulka `display_config`, klient ji nečte), ne v secrets.
 > **Hodnoty (2026-11-08, podle uživatele):** `datum`, `aktualizace`, `jidlo_dnes`, `jidlo_zitra`, `jidlo_tyden`, `ukoly_dnes`,
 > `ukoly_tyden` (jen společné úkoly), `prochazi`, `prochazi_pocet`, `nakup_pocet` a po lidech jen `jmeno_pripnuto_1–3`, `jmeno_pripnuto`.
-> **Návyky se na displej neposílají vůbec**, Top 3 po lidech taky ne. Úkoly jsou ve výchozím stavu soukromé, společné se zapínají ručně.
+> **Osobní návyky se na displej neposílají nikdy, domácí rutiny ano** (utina_dnes, utina_stav – SPEC-navyky kap. 3; změna 2026-12-09). Nálady nikdy. Top 3 po lidech taky ne. Úkoly jsou ve výchozím stavu soukromé, společné se zapínají ručně.
 > Níže původní zadání (hodnoty `vecere`, `*_navyky`, `*_top3` už neplatí).
 
 - Edge Function `push-display` posílá hodnoty HTTP požadavkem na `https://in.zivyobraz.eu/?import_key=KLIC&nazev=hodnota&nazev2=hodnota2` (klíč v secrets `ZIVYOBRAZ_IMPORT_KEY`, hodnoty URL-enkódovat, držet krátké).

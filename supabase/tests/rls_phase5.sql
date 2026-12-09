@@ -63,7 +63,7 @@ begin
   end;
 
   -- Sdílený úkol B smí upravit a přiřadit sobě, ale ne udělat z něj soukromý úkol A.
-  update public.tasks set assignee_id = auth.uid(), due_date = '2026-11-10', recurrence = 'weekly'
+  update public.tasks set assignee_id = auth.uid(), due_date = '2026-11-10', recurrence = 'w:1'
     where id = current_setting('test.shared')::uuid;
   get diagnostics v_n = row_count;
   if v_n <> 1 then raise exception 'FAIL: B neupravil sdílený úkol'; end if;
@@ -104,10 +104,15 @@ end $$;
 -- ---------- next_due ----------
 do $$
 begin
-  if public.next_due('2026-11-06', 'weekdays') <> '2026-11-09' then raise exception 'FAIL: pátek → pondělí'; end if;
-  if public.next_due('2026-11-04', 'weekdays') <> '2026-11-05' then raise exception 'FAIL: středa → čtvrtek'; end if;
-  if public.next_due('2026-01-31', 'monthly') <> '2026-02-28' then raise exception 'FAIL: konec měsíce'; end if;
-  if public.next_due('2026-11-06', 'daily') <> '2026-11-07' then raise exception 'FAIL: denně'; end if;
+  if public.next_due('2026-11-06', 'w:1:1,2,3,4,5') <> '2026-11-09' then raise exception 'FAIL: pátek → pondělí'; end if;
+  if public.next_due('2026-11-04', 'w:1:1,2,3,4,5') <> '2026-11-05' then raise exception 'FAIL: středa → čtvrtek'; end if;
+  if public.next_due('2026-01-31', 'm:1') <> '2026-02-28' then raise exception 'FAIL: konec měsíce'; end if;
+  if public.next_due('2026-11-06', 'd:1') <> '2026-11-07' then raise exception 'FAIL: denně'; end if;
+  if public.next_due('2026-12-09', 'd:2') <> '2026-12-11' then raise exception 'FAIL: obden'; end if;
+  if public.next_due('2026-12-09', 'w:1:3') <> '2026-12-16' then raise exception 'FAIL: každou středu'; end if;
+  if public.next_due('2026-12-07', 'w:1:3') <> '2026-12-09' then raise exception 'FAIL: po → st'; end if;
+  if public.next_due('2026-12-09', 'w:2:3') <> '2026-12-23' then raise exception 'FAIL: každou druhou středu'; end if;
+  if public.next_due('2026-12-10', 'w:2:1,4') <> '2026-12-21' then raise exception 'FAIL: každý 2. týden po + čt'; end if;
 end $$;
 
 -- ---------- C: cizí ----------

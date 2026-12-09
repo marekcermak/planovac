@@ -18,7 +18,7 @@ begin
   perform set_config('test.hh', v_hh::text, true);
   perform set_config('test.token', public.create_invite(v_hh), true);
 
-  insert into public.habits (household_id, name, kind, activity_types) values (v_hh, 'Sport', 'activity', array['Běh', 'Kolo'])
+  insert into public.habits (household_id, name, activity_types) values (v_hh, 'Sport', array['Běh', 'Kolo'])
     returning id into v_habit;
   perform set_config('test.habit', v_habit::text, true);
   insert into public.habit_logs (habit_id, activity_type, note) values (v_habit, 'Běh', 'kolem přehrady');
@@ -29,7 +29,7 @@ begin
   end if;
 
   begin
-    insert into public.habits (household_id, name, schedule) values (v_hh, 'x', 'days');
+    insert into public.habits (household_id, name, schedule_type) values (v_hh, 'x', 'weekdays');
     raise exception 'FAIL: návyk „vybrané dny“ bez dnů';
   exception when check_violation then null;
   end;
@@ -44,6 +44,8 @@ begin
 
   if (select count(*) from public.habits) <> 0 then raise exception 'FAIL: B vidí návyky A'; end if;
   if (select count(*) from public.habit_logs) <> 0 then raise exception 'FAIL: B vidí zápisy A'; end if;
+  if (select count(*) from public.habit_occurrences) <> 0 then raise exception 'FAIL: B vidí výskyty A'; end if;
+  if exists (select 1 from public.tasks where habit_id is not null) then raise exception 'FAIL: B vidí úkol z návyku A'; end if;
   if (select count(*) from public.day_entries) <> 0 then raise exception 'FAIL: B vidí náladu / radost A'; end if;
 
   update public.day_entries set joy = 'hack';
