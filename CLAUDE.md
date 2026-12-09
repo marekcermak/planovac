@@ -126,6 +126,11 @@ Domácí PWA pro správu potravin (lednice, mrazák, spíž), kuchařku, plánov
   klient volá `habits_roll(hh)` při načtení. UI: `src/habits/` (HabitWizard 7 kroků, HabitParts, schedule.ts
   statistiky), úkol z návyku v `TaskSheet` = Hotovo / Minimum / Přeskočit, bez displeje a kalendáře, Top 3 ho
   automaticky nedoplňuje. Zápisy „druh + poznámka“ (habit_logs) zůstaly v DB, UI je už nepoužívá.
+  Fáze 2 (2026-12-09, migrace 20261209300000 nasazena, test `display_rutina.sql` OK, čeká na test na displeji):
+  hodnoty `rutina_dnes` + `rutina_stav` (`_display_rutina`, filtr kind = 'rutina' na serveru, přeskočené se
+  neukazují, „!“ = včera propadlo), limity `settings.display_todo_lines` / `display_rutina_lines` (výchozí 4 + 4,
+  Nastavení → Živý obraz → Rámeček ToDo). Dirty při změně rutiny / jejího výskytu (`_display_habit_dirty`).
+  Společných hodnot je teď >10 → odesílají se ve 2 dávkách.
 - Edge Functions: `npx supabase functions deploy <name> --use-api --yes` (bez Dockeru).
 - SPEC rozšířen o Deník (fáze 5) a ruční odesílání na displej `display_pins` (fáze 6), `handwriting_notes` (fáze 7).
 - PWA: HTML se načítá NetworkFirst (jinak Safari po odkazu z e-mailu spustilo starou verzi).

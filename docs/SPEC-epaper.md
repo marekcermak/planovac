@@ -38,7 +38,10 @@ Tahle aplikace (Plánovač) už umí posílat (pushovat) hodnoty do Živého obr
   Při přetečení mají přednost nesplněné.
 - Řádky odděl `\n`. **Ověř na prvním pushi**, jestli Živý obraz `\n` v prvku „Text – blok“ zalomí. Pokud ne, použij oddělovač ` · ` a nech zalamování na prvku.
 - Položky delší než ~32 znaků zkrať a přidej „…“.
-- Při více než 8 položkách zobraz prvních 7 a jako poslední řádek `+ další 3`.
+- Při více položkách, než je limit řádků, zobraz limit − 1 a jako poslední řádek `+ další 3`.
+- **Změna 2026-12-09 (SPEC-navyky fáze 2):** rámeček ToDo se dělí na dvě poloviny – nahoře `todo_dnes`, dole
+  `rutina_dnes` (domácí rutiny na dnes, volitelně nadpis `rutina_stav`). Limit řádků je v Nastavení → Živý obraz
+  → Rámeček ToDo, výchozí **4 + 4** (dřív 8 u `todo_dnes`). Formát rutiny viz `docs/SPEC-navyky.md` kap. 3.2.
 
 ### Příklad
 Vstup v aplikaci: „Zalít kytky“ → Na displej – dnes, „Nákup“ → Na displej – dnes

@@ -51,7 +51,12 @@ export function DisplaySettingsPage() {
     void load()
   }, [load])
 
-  async function saveSettings(patch: { zivyobraz_enabled?: boolean; display_fields?: Record<string, boolean> }) {
+  async function saveSettings(patch: {
+    zivyobraz_enabled?: boolean
+    display_fields?: Record<string, boolean>
+    display_todo_lines?: number
+    display_rutina_lines?: number
+  }) {
     if (!hh) return
     setError(null)
     const { error } = await supabase.from('settings').update(patch).eq('household_id', hh)
@@ -168,8 +173,40 @@ export function DisplaySettingsPage() {
         </ul>
         <p className="mt-3 text-sm text-neutral-500">
           Vždy se posílá datum, čas aktualizace a ručně připnuté položky (jméno_pripnuto_1 až _3, jméno_pripnuto).
-          Soukromé úkoly, návyky a nálady nikdy.
+          Soukromé úkoly, osobní návyky a nálady nikdy.
         </p>
+      </Card>
+
+      <Card title="Rámeček ToDo">
+        <p className="mb-3 text-sm text-neutral-500">
+          Horní polovina = <code className="text-xs">todo_dnes</code> (úkoly „Na displej – dnes“), dolní ={' '}
+          <code className="text-xs">rutina_dnes</code> (domácí rutiny na dnes) a nadpis <code className="text-xs">rutina_stav</code>.
+          Řádek má max. 32 znaků; když se položky nevejdou, poslední řádek je „+N další“.
+        </p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {(
+            [
+              ['display_todo_lines', 'ToDo dnes – řádků'],
+              ['display_rutina_lines', 'Rutina – řádků'],
+            ] as const
+          ).map(([k, label]) => (
+            <label key={k} className="block">
+              <span className="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-300">{label}</span>
+              <select
+                disabled={!isAdmin}
+                value={settings?.[k] ?? 4}
+                onChange={(e) => void saveSettings({ [k]: Number(e.target.value) })}
+                className="min-h-11 w-full rounded-xl border border-neutral-300 bg-white px-2 dark:border-neutral-700 dark:bg-neutral-900"
+              >
+                {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
+        </div>
       </Card>
 
       <IcsCard />

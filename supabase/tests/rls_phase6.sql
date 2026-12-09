@@ -55,8 +55,8 @@ begin
   if v_v ->> 'nakup_pocet' <> '1' then raise exception 'FAIL: nákup'; end if;
   if v_v::text like '%Tajn%' then raise exception 'FAIL: na displej jde soukromé / návyk: %', v_v; end if;
   -- Společné hodnoty se posílají po dávkách max. 10, po lidech zvlášť (+ todo_dnes od 2026-12).
-  -- Feedy z webu (display_feeds: flotila, akce…) se nepočítají.
-  if (select count(*) from jsonb_object_keys(v_v) k where k not in (select key from public.display_feeds)) > 16 then
+  -- Feedy z webu (display_feeds: flotila, akce…) se nepočítají. + rutina_dnes, rutina_stav (2026-12-09).
+  if (select count(*) from jsonb_object_keys(v_v) k where k not in (select key from public.display_feeds)) > 18 then
     raise exception 'FAIL: moc hodnot'; end if;
 
   -- Vypnuté pole se neposílá vůbec (zivyobraz.eu zvládne ~15 hodnot na požadavek).
@@ -79,8 +79,9 @@ reset role;
 do $$
 declare v_hh uuid := current_setting('test.hh')::uuid;
 begin
-  -- Společné hodnoty + 1 požadavek na člena.
-  if (select cardinality(last_request_ids) from public.display_config where household_id = v_hh) <> 2 then
+  -- Společné hodnoty po dávkách max. 10 (od rutina_dnes/rutina_stav 2 dávky) + 1 požadavek na člena.
+  if (select cardinality(last_request_ids) from public.display_config where household_id = v_hh)
+     <> (select ceil(count(*) / 10.0)::int + 1 from jsonb_object_keys(public._display_values(v_hh)) k where not starts_with(k, 'marek_')) then
     raise exception 'FAIL: počet požadavků';
   end if;
   -- Druhé odeslání do minuty jen označí změnu.

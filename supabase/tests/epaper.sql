@@ -40,13 +40,19 @@ begin
   v_t := split_part(public.display_preview(v_hh) ->> 'todo_dnes', E'\n', 1);
   if char_length(v_t) > 32 or v_t not like '☐ %…' then raise exception 'FAIL: zkrácení = %', v_t; end if;
 
-  -- Víc než 8 → 7 + „+ další N“, max 8 řádků; nesplněné mají přednost před hotovými.
+  -- Výchozí limit 4 řádky (SPEC-navyky 3.2): víc → 3 + „+ další N“; nesplněné mají přednost před hotovými.
   for v_i in 1..10 loop
     insert into public.tasks (household_id, title, display_at) values (v_hh, 'Úkol ' || v_i, now() + v_i * interval '1 second');
   end loop;
   v_t := public.display_preview(v_hh) ->> 'todo_dnes';
-  if array_length(string_to_array(v_t, E'\n'), 1) <> 8 or v_t not like E'%\n+ další 5' or v_t like '%☑%' then
+  if array_length(string_to_array(v_t, E'\n'), 1) <> 4 or v_t not like E'%\n+ další 9' or v_t like '%☑%' then
     raise exception 'FAIL: přetečení = %', v_t;
+  end if;
+  -- Nastavitelný limit: 8 řádků = dřívější chování (7 + „+ další 5“).
+  update public.settings set display_todo_lines = 8 where household_id = v_hh;
+  v_t := public.display_preview(v_hh) ->> 'todo_dnes';
+  if array_length(string_to_array(v_t, E'\n'), 1) <> 8 or v_t not like E'%\n+ další 5' or v_t like '%☑%' then
+    raise exception 'FAIL: přetečení při 8 řádcích = %', v_t;
   end if;
   if exists (select 1 from unnest(string_to_array(v_t, E'\n')) l where char_length(l) > 32) then
     raise exception 'FAIL: řádek delší než 32: %', v_t;

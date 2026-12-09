@@ -1288,6 +1288,8 @@ export type Database = {
           ai_price_input_per_mtok: number | null
           ai_price_output_per_mtok: number | null
           display_fields: NonNullable<Json>
+          display_rutina_lines: number
+          display_todo_lines: number
           expiry_warn_days: number
           household_id: string
           notify_time: string
@@ -1303,6 +1305,8 @@ export type Database = {
           ai_price_input_per_mtok?: number | null
           ai_price_output_per_mtok?: number | null
           display_fields?: NonNullable<Json>
+          display_rutina_lines?: number
+          display_todo_lines?: number
           expiry_warn_days?: number
           household_id: string
           notify_time?: string
@@ -1317,6 +1321,8 @@ export type Database = {
           ai_price_input_per_mtok?: number | null
           ai_price_output_per_mtok?: number | null
           display_fields?: NonNullable<Json>
+          display_rutina_lines?: number
+          display_todo_lines?: number
           expiry_warn_days?: number
           household_id?: string
           notify_time?: string
@@ -1691,9 +1697,20 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      _display_line_text: { Args: { p_text: string }; Returns: string }
       _display_list: {
         Args: { p_items: string[]; p_max?: number }
         Returns: string
+      }
+      _display_rutina: { Args: { p_household_id: string }; Returns: Json }
+      _display_rutina_rows: {
+        Args: { p_household_id: string; p_today: string }
+        Returns: {
+          done: boolean
+          line: string
+          name: string
+          part: number
+        }[]
       }
       _display_todo: { Args: { p_household_id: string }; Returns: string }
       _display_values: { Args: { p_household_id: string }; Returns: Json }
